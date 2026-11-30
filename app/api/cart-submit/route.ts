@@ -1,10 +1,11 @@
 // app/api/cart-submit/route.ts
 // Принимает POST-запрос с данными заявки из корзины.
-// Сохраняет заявку в JSONL (data/cart-requests.jsonl)
-// + отправляет уведомление в Telegram через бота @chipnet_leads_bot.
+// МИГРАЦИЯ 2026-11-30: заявка НЕ сохраняется на диск (файловая система Vercel
+// в runtime доступна только для чтения) — единственный канал доставки —
+// уведомление в Telegram через бота @chipnet_leads_bot + строка в логах
+// лямбды (Vercel Logs). Резервная копия всех заявок — сам Telegram-чат.
 
 import { NextRequest, NextResponse } from 'next/server';
-import * as fs from 'fs';
 
 export const dynamic = 'force-dynamic';
 
@@ -69,17 +70,9 @@ async function tryFetch(url: string, body: any, timeoutMs: number = 8000): Promi
 }
 
 async function sendTelegramNotification(payload: CartPayload, requestId: string): Promise<boolean> {
-  // Чтение токена из .env.local (server-side only)
-  let botToken = process.env.TELEGRAM_BOT_TOKEN;
-  let chatId = process.env.TELEGRAM_CHAT_ID;
-
-  if (!botToken || !chatId) {
-    try {
-      const envContent = fs.readFileSync('/var/www/chip-net/.env.local', 'utf8');
-      botToken = botToken || envContent.match(/TELEGRAM_BOT_TOKEN=(.+)/)?.[1]?.trim();
-      chatId = chatId || envContent.match(/TELEGRAM_CHAT_ID=(.+)/)?.[1]?.trim();
-    } catch {}
-  }
+  // Токен — только из env (Project Env на Vercel / .env.local при локальном запуске)
+  const botToken = process.env.TELEGRAM_BOT_TOKEN;
+  const chatId = process.env.TELEGRAM_CHAT_ID;
 
   if (!botToken || !chatId) {
     console.warn('[cart-submit] TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID not configured');
@@ -138,6 +131,8 @@ async function sendTelegramNotification(payload: CartPayload, requestId: string)
   }
 
   // Если основной API не сработал — пробуем через curl (IPv4 forced) как fallback
+  // (только при локальном/самостоятельном хостинге; на Vercel execSync
+  // недоступен и попытка просто завершится ошибкой в catch)
   try {
     const { execSync } = require('child_process');
     const curlCmd = `curl -4 -s --max-time 10 -X POST '${TELEGRAM_ENDPOINTS[0]}/bot${botToken}/sendMessage' -H 'Content-Type: application/json' -d '${JSON.stringify(messageBody).replace(/'/g, "'\\''")}'`;
@@ -256,31 +251,15 @@ export async function POST(req: NextRequest) {
 
     const requestId = generateRequestId();
 
-    // 1. Параллельно: отправка в Telegram + сохранение заявки в JSONL
-    //    (раньше здесь же сохраняли в Supabase `cart_requests`, но после миграции
-    //    на локальную PG 2026-11-13 эта таблица не создавалась — Supabase в 402.
-    //    Telegram + JSONL полностью покрывают приём заявок; при необходимости
-    //    таблицу cart_requests можно создать в локальной PG отдельно.)
-    const [telegramSent] = await Promise.all([
-      sendTelegramNotification(body, requestId),
-      (async () => {
-        // Логировать заявку в JSONL файл (всегда — единый источник правды)
-        const logLine = JSON.stringify({
-          requestId,
-          ...body,
-          telegramSent: true, // будет обновлено после Promise.all
-          loggedAt: new Date().toISOString(),
-        }) + '\n';
-        try {
-          fs.appendFileSync('/var/www/chip-net/data/cart-requests.jsonl', logLine);
-        } catch (e) {
-          console.warn('[cart-submit] Cannot write to cart-requests.jsonl:', e);
-        }
-      })(),
-    ]);
+    // 1. Отправка заявки в Telegram (единственный канал доставки)
+    const telegramSent = await sendTelegramNotification(body, requestId);
 
-    // 2. Доложить в лог финальный статус
-    console.log(`[CART] New request ${requestId} from ${body.company}: ${body.items.length} items, ${body.totalItems} total qty, telegram=${telegramSent ? 'sent' : 'FAILED'}`);
+    // 2. Структурная строка в логах лямбды (Vercel Logs / Log Drains)
+    console.log(
+      `[CART] New request ${requestId} from ${body.company}: ` +
+        `${body.items.length} items, ${body.totalItems} total qty, ` +
+        `telegram=${telegramSent ? 'sent' : 'FAILED'}`
+    );
 
     return NextResponse.json({
       success: true,
@@ -295,12 +274,4 @@ export async function POST(req: NextRequest) {
       { status: 500 }
     );
   }
-}
-
-// helper чтобы избежать гонки при чтении telegramSent в параллельном Promise
-// (раньше использовался для вставки в Supabase cart_requests; оставлен как
-//  потенциальный хелпер для будущего восстановления таблицы в локальной PG)
-function telegramSentPlaceholder(): boolean {
-  // Реальное значение установится в логе; для БД ставим true (заявка принята)
-  return true;
 }

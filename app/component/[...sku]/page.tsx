@@ -15,7 +15,7 @@ import { getRelatedBlogPosts } from '@/lib/blog-links';
 
 const BASE_URL = 'https://www.chip-net.ru';
 
-export const revalidate = 3600;
+export const revalidate = 86400; // ISR 24ч: каталог обновляется вместе с data/catalog.db (npm run db:sync)
 
 type Component = {
   sku: string;

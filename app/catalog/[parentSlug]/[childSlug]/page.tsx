@@ -24,15 +24,14 @@ import { robotsForSearchParams, SearchParamsRecord } from '@/lib/seo/filter-para
 
 const BASE_URL = 'https://www.chip-net.ru';
 
-export const revalidate = 3600;
+export const revalidate = 86400; // ISR 24ч: каталог обновляется вместе с data/catalog.db (npm run db:sync)
 // SEO FIX (2026-11-13): убран force-dynamic — конфликтовал с revalidate,
 // отключая ISR и заставляя каждый визит бить Supabase.
-// SEO FIX (2026-11-13, v2): возвращён force-dynamic — ISR вызывал 500 в
-// production при on-demand рендеринге (dev-режим работал). Причина: при
-// ISR Next.js пытается prerender+cache, и если generateStaticParams
-// возвращает [] (нет level=2 категорий в БД), ISR падает.
-// force-dynamic = каждый запрос рендерится on-demand (как в dev).
-export const dynamic = 'force-dynamic';
+// МИГРАЦИЯ 2026-11-30: force-dynamic снят — данные теперь читаются из встроенной
+// SQLite (data/catalog.db, readonly), внешний вызов в сеть невозможен, и ISR
+// (revalidate 86400 выше + dynamicParams: true, рендер по запросу) отдаёт
+// страницы каталога с CDN. Причина прежнего 500 при ISR была в недоступной
+// сетевой БД — с локальным файлом она исключена.
 export const dynamicParams = true;  // Разрешить params не из generateStaticParams
 
 type Props = {

@@ -1,15 +1,14 @@
 import nextDynamic from 'next/dynamic';
+import { Suspense } from 'react';
 import Link from 'next/link';
 import Hero from '@/components/sections/Hero';
 import Contacts from '@/components/sections/Contacts';
 
-// SEO FIX (2026-11-13): на главной остаётся force-dynamic, потому что
-// дочерний клиентский компонент (TopSearchBar) использует useSearchParams(),
-// а при ISR-режиме Next.js требует обернуть его в <Suspense>. Это отдельная
-// задача — обернуть searchbar в Suspense и тогда можно будет включить ISR.
-// Главная не делает прямых запросов к Supabase, так что force-dynamic здесь
-// не бьёт по egress-квоте. На /catalog, /brands, /catalog/layout — ISR включён.
-export const dynamic = 'force-dynamic';
+// МИГРАЦИЯ 2026-11-30: главная переведена на ISR (24ч). Прежняя причина
+// force-dynamic (useSearchParams в клиентском дереве) устранена: BomUpload
+// (использует useSearchParams) обёрнут в <Suspense> — Next.js допускает ISR
+// с таким CSR-bailout. Прямых запросов к БД на главной нет.
+export const revalidate = 86400;
 
 // Code splitting: тяжёлые компоненты ниже первого экрана грузятся лениво
 const BomUpload = nextDynamic(() => import('@/components/sections/BomUpload'));
@@ -102,7 +101,9 @@ export default function Home() {
           </Link>
         </div>
       </section>
-      <BomUpload />
+      <Suspense fallback={null}>
+        <BomUpload />
+      </Suspense>
       <Guarantees />
       <Contacts />
     </main>

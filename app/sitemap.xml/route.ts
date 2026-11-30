@@ -8,8 +8,9 @@
 //   - sitemap-analogs.xml      (analog/landing pages for popular parts)
 //   - sitemap-recent.xml       (last 1000 components by created_at)
 
-export const dynamic = 'force-dynamic';
-export const revalidate = 3600;
+// МИГРАЦИЯ 2026-11-30: force-dynamic убран — индексная карта статична по составу
+// дочерних sitemap, отдаётся с ISR-кэшем 24ч.
+export const revalidate = 86400;
 
 const BASE_URL = 'https://www.chip-net.ru';
 

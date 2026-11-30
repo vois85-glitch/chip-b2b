@@ -22,8 +22,9 @@ import { NextResponse } from 'next/server';
 import { supabase } from '@/lib/supabase';
 
 export const runtime = 'nodejs';
-export const dynamic = 'force-dynamic';
-export const revalidate = 3600; // Cache for 1 hour
+// МИГРАЦИЯ 2026-11-30: force-dynamic убран — YML-выгрузка читает встроенную
+// SQLite и кэшируется ISR 24ч (обновление каталога = db:sync + git push).
+export const revalidate = 86400;
 
 const BASE_URL = 'https://www.chip-net.ru';
 
@@ -63,7 +64,35 @@ async function fetchAllCategories(): Promise<string[]> {
   return (data || []).map((c: { name: string }) => c.name).filter(Boolean);
 }
 
+// VERCEL FIX (2026-11-30, как в sitemap-products-1/2/3): сборка без БД не
+// падает — отдаём валидный пустой YML-каталог (маркетплейсы получат структуру
+// без офферов; при первом же db:sync + git push данные появятся)
 export async function GET() {
+  try {
+    return await GET_IMPL();
+  } catch (e) {
+    console.error('[yml] GET error:', e);
+    const xml =
+      '<?xml version="1.0" encoding="UTF-8"?>\n' +
+      '<!DOCTYPE yml_catalog SYSTEM "shops.dtd">\n' +
+      `<yml_catalog date="${new Date().toISOString()}">\n` +
+      '<shop>\n  <name>ChipNet</name>\n  <company>ООО Деловой Партнёр (ChipNet)</company>\n' +
+      `  <url>${BASE_URL}</url>\n  <cpa>0</cpa>\n</shop>\n` +
+      '<currencies>\n  <currency id="RUB" rate="1"/>\n</currencies>\n' +
+      '<categories>\n</categories>\n' +
+      '<offers>\n</offers>\n' +
+      '</yml_catalog>\n';
+    return new NextResponse(xml, {
+      status: 200,
+      headers: {
+        'Content-Type': 'application/xml; charset=utf-8',
+        'Cache-Control': 'public, max-age=60, s-maxage=60',
+      },
+    });
+  }
+}
+
+async function GET_IMPL() {
   // 1. Fetch all categories for the categories tree
   const categories = await fetchAllCategories();
 

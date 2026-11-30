@@ -40,3 +40,10 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 *.bak
+
+# встроенная SQLite-база каталога: в git коммитится только сжатая копия
+# data/catalog.db.gz (скрипт npm run db:sync); сырой файл распаковывается
+# перед сборкой (scripts/unpack-catalog.mjs) и игнорируется
+/data/catalog.db
+/data/catalog.db-wal
+/data/catalog.db-shm

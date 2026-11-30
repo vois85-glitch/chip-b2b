@@ -8,8 +8,9 @@ import { NextResponse } from 'next/server';
 import { supabase } from '@/lib/supabase';
 
 export const runtime = 'nodejs';
-export const dynamic = 'force-dynamic';
-export const revalidate = 3600;
+// МИГРАЦИЯ 2026-11-30: force-dynamic убран — роут читает встроенную SQLite
+// (data/catalog.db) и отдаётся с ISR-кэшем 24ч (как products-1/2/3).
+export const revalidate = 86400;
 
 const BASE_URL = 'https://www.chip-net.ru';
 
@@ -84,7 +85,25 @@ async function getEnrichedComponentSlugs(): Promise<string[]> {
   return allRows.slice(0, 5000).map((r) => r.sku);
 }
 
+// VERCEL FIX (как в sitemap-products-1/2/3): сборка без БД не падает —
+// отдаём валидный пустой sitemap (страницы каталога с degrade-режимом)
 export async function GET() {
+  try {
+    return await GET_IMPL();
+  } catch (e) {
+    console.error('[sitemap-analogs] GET error:', e);
+    const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n</urlset>`;
+    return new NextResponse(xml, {
+      status: 200,
+      headers: {
+        'Content-Type': 'application/xml; charset=utf-8',
+        'Cache-Control': 'public, max-age=60, s-maxage=60',
+      },
+    });
+  }
+}
+
+async function GET_IMPL() {
   const now = new Date().toISOString().split('T')[0];
 
   // 1. Analog mapping pages (kebab-case keys → /analog/<key>)

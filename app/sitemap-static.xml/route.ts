@@ -9,7 +9,7 @@ import { blogPosts } from '@/lib/blog-data';
 import { brandUrl } from '@/lib/brand-url';
 
 export const runtime = 'nodejs';
-export const revalidate = 3600; // Cache for 1 hour
+export const revalidate = 86400; // ISR 24ч: каталог обновляется вместе с data/catalog.db (npm run db:sync)
 export const dynamic = 'force-static'; // ISR — build once, revalidate every hour
 
 const BASE_URL = 'https://www.chip-net.ru';

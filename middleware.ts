@@ -1,14 +1,23 @@
 // middleware.ts — Case-insensitive part number redirect + Admin auth
 //
-// Two responsibilities:
+// Three responsibilities:
 // 1. /component/{sku} — case-insensitive lookup → 301 redirect to canonical SKU
 // 2. /admin/* — HTTP Basic Auth protection (password from env)
+// 3. Legacy-URL 301: /catalog?category=X → /catalog/{parent}/{child},
+//    /catalog?brand=X и /brand?brand=X → /brand/{slug}
 //
 // Auth uses HTTP Basic Auth (simple, no DB users needed).
-// Password is set in /var/www/chip-net/.env.local as ADMIN_PASSWORD.
+// Password is set in the ADMIN_PASSWORD env var (Vercel Project Env).
+//
+// МИГРАЦИЯ 2026-11-30: lookups переведены с мёртвого Supabase REST
+// (NEXT_PUBLIC_SUPABASE_URL — проект заблокирован, 2×3s timeout на каждый
+// запрос) на встроенную SQLite data/catalog.db (readonly, < 5 мс).
+
+export const runtime = 'nodejs'; // требуется для better-sqlite3 в middleware
 
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
+import { queryOne } from '@/lib/db';
 
 // ============================================================
 // SKU lookup cache (existing functionality)
@@ -33,54 +42,26 @@ async function findCanonicalSku(inputSku: string): Promise<string | null> {
   if (cached !== undefined) return cached;
 
   try {
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-    const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-    if (!supabaseUrl || !supabaseKey) {
-      setCachedSku(lowerSku, null);
-      return null;
-    }
-
-    // Try exact case-insensitive match
-    const res = await fetch(
-      `${supabaseUrl}/rest/v1/components?select=sku&sku=ilike.${encodeURIComponent(inputSku)}&limit=1`,
-      {
-        headers: {
-          apikey: supabaseKey,
-          Authorization: `Bearer ${supabaseKey}`,
-        },
-        signal: AbortSignal.timeout(3000),
-      }
+    // Точное совпадение без учёта регистра (index: components.sku COLLATE NOCASE)
+    const row = await queryOne<{ sku: string }>(
+      'SELECT sku FROM components WHERE sku = $1 COLLATE NOCASE LIMIT 1',
+      [inputSku]
     );
-
-    if (res.ok) {
-      const data = await res.json();
-      if (data && data.length > 0) {
-        const canonical = data[0].sku;
-        setCachedSku(lowerSku, canonical);
-        return canonical;
-      }
+    if (row) {
+      setCachedSku(lowerSku, row.sku);
+      return row.sku;
     }
 
-    // Try normalized (without spaces/dashes)
+    // Нормализованный вариант (без пробелов/дефисов)
     const normalized = inputSku.replace(/[\s\-_]/g, '').toUpperCase();
     if (normalized !== inputSku.toUpperCase()) {
-      const res2 = await fetch(
-        `${supabaseUrl}/rest/v1/components?select=sku&sku=ilike.${encodeURIComponent(normalized)}&limit=1`,
-        {
-          headers: {
-            apikey: supabaseKey,
-            Authorization: `Bearer ${supabaseKey}`,
-          },
-          signal: AbortSignal.timeout(3000),
-        }
+      const row2 = await queryOne<{ sku: string }>(
+        'SELECT sku FROM components WHERE sku = $1 COLLATE NOCASE LIMIT 1',
+        [normalized]
       );
-      if (res2.ok) {
-        const data2 = await res2.json();
-        if (data2 && data2.length > 0) {
-          const canonical = data2[0].sku;
-          setCachedSku(lowerSku, canonical);
-          return canonical;
-        }
+      if (row2) {
+        setCachedSku(lowerSku, row2.sku);
+        return row2.sku;
       }
     }
 
@@ -146,37 +127,11 @@ async function resolveCategoryChpu(input: string): Promise<string | null> {
   }
 
   try {
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-    const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-    if (!supabaseUrl || !supabaseKey) {
-      catChpuCache.set(key, null);
-      return null;
-    }
-
-    // Try by name first (old format), then by slug
-    let row: { id: string; slug: string; parent_id: string | null; level: number } | null = null;
-    const headers = { apikey: supabaseKey, Authorization: `Bearer ${supabaseKey}` };
-
-    // by name
-    const r1 = await fetch(
-      `${supabaseUrl}/rest/v1/categories?select=id,slug,parent_id,level&name=eq.${encodeURIComponent(input)}&limit=1`,
-      { headers }
-    );
-    if (r1.ok) {
-      const arr = await r1.json();
-      if (Array.isArray(arr) && arr[0]) row = arr[0];
-    }
-
-    // by slug (if not found by name)
+    // Сначала по имени (старый формат), потом по slug — без учёта регистра
+    let row: { id: string; slug: string; parent_id: string | null; level: number } | null =
+      await queryOne('SELECT id, slug, parent_id, level FROM categories WHERE name = $1 LIMIT 1', [input]);
     if (!row) {
-      const r2 = await fetch(
-        `${supabaseUrl}/rest/v1/categories?select=id,slug,parent_id,level&slug=eq.${encodeURIComponent(input)}&limit=1`,
-        { headers }
-      );
-      if (r2.ok) {
-        const arr = await r2.json();
-        if (Array.isArray(arr) && arr[0]) row = arr[0];
-      }
+      row = await queryOne('SELECT id, slug, parent_id, level FROM categories WHERE slug = $1 LIMIT 1', [input]);
     }
 
     if (!row || !row.parent_id || row.level !== 2) {
@@ -185,24 +140,17 @@ async function resolveCategoryChpu(input: string): Promise<string | null> {
       return null;
     }
 
-    // Get parent slug
-    const r3 = await fetch(
-      `${supabaseUrl}/rest/v1/categories?select=slug&and=(id.eq.${row.parent_id},level.eq.1)&limit=1`,
-      { headers }
+    const parent = await queryOne<{ slug: string }>(
+      'SELECT slug FROM categories WHERE id = $1 AND level = 1 LIMIT 1',
+      [row.parent_id]
     );
-    if (!r3.ok) {
-      catChpuCache.set(key, null);
-      setTimeout(() => catChpuCache.delete(key), CAT_CACHE_TTL);
-      return null;
-    }
-    const parentArr = await r3.json();
-    if (!Array.isArray(parentArr) || !parentArr[0] || !parentArr[0].slug) {
+    if (!parent || !parent.slug) {
       catChpuCache.set(key, null);
       setTimeout(() => catChpuCache.delete(key), CAT_CACHE_TTL);
       return null;
     }
 
-    const result = { parentSlug: parentArr[0].slug, slug: row.slug };
+    const result = { parentSlug: parent.slug, slug: row.slug };
     catChpuCache.set(key, result);
     setTimeout(() => catChpuCache.delete(key), CAT_CACHE_TTL);
     return `/catalog/${result.parentSlug}/${result.slug}`;
@@ -225,40 +173,19 @@ async function resolveBrandSlug(input: string): Promise<string | null> {
   if (cached !== undefined) return cached;
 
   try {
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-    const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-    if (!supabaseUrl || !supabaseKey) {
-      brandSlugCache.set(key, null);
-      return null;
-    }
-    const headers = { apikey: supabaseKey, Authorization: `Bearer ${supabaseKey}` };
-
-    // Try by name first
-    const r1 = await fetch(
-      `${supabaseUrl}/rest/v1/brands?select=slug&name=eq.${encodeURIComponent(input)}&limit=1`,
-      { headers }
+    // Сначала по имени, потом по slug — без учёта регистра
+    let row: { slug: string } | null = await queryOne(
+      'SELECT slug FROM brands WHERE name = $1 COLLATE NOCASE LIMIT 1',
+      [input]
     );
-    if (r1.ok) {
-      const arr = await r1.json();
-      if (Array.isArray(arr) && arr[0] && arr[0].slug) {
-        brandSlugCache.set(key, arr[0].slug);
-        setTimeout(() => brandSlugCache.delete(key), BRAND_CACHE_TTL);
-        return arr[0].slug;
-      }
+    if (!row) {
+      row = await queryOne('SELECT slug FROM brands WHERE slug = $1 COLLATE NOCASE LIMIT 1', [input]);
     }
 
-    // Try by slug (if input is already a slug)
-    const r2 = await fetch(
-      `${supabaseUrl}/rest/v1/brands?select=slug&slug=eq.${encodeURIComponent(input)}&limit=1`,
-      { headers }
-    );
-    if (r2.ok) {
-      const arr = await r2.json();
-      if (Array.isArray(arr) && arr[0] && arr[0].slug) {
-        brandSlugCache.set(key, arr[0].slug);
-        setTimeout(() => brandSlugCache.delete(key), BRAND_CACHE_TTL);
-        return arr[0].slug;
-      }
+    if (row && row.slug) {
+      brandSlugCache.set(key, row.slug);
+      setTimeout(() => brandSlugCache.delete(key), BRAND_CACHE_TTL);
+      return row.slug;
     }
 
     brandSlugCache.set(key, null);

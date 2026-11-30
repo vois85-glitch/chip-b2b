@@ -1,6 +1,34 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // ─── Встроенная SQLite-база каталога (миграция с Neon 2026-11-30) ───
+  // better-sqlite3 — нативный модуль (C++ addon): не бандлится webpack'ом,
+  // подключается в рантайме из node_modules лямбды.
+  serverExternalPackages: ['better-sqlite3'],
+
+  // data/catalog.db попадает только в те serverless-функции, которые читают
+  // каталог (полный файл ~30–60 МБ на 53 000 SKU; включать его в статические
+  // страницы не нужно — это раздувает бандлы деплоя в разы).
+  // «middleware» — служебное имя записи middleware-функции (см.
+  // next/dist/build/collect-build-traces.js); '[[]slug[]]' — экранирование
+  // квадратных скобок в маршруте /[slug] для picomatch.
+  outputFileTracingIncludes: {
+    '/component/**': ['./data/catalog.db'],        // карточки товаров
+    '/datasheet/**': ['./data/catalog.db'],         // даташиты
+    '/analog/**': ['./data/catalog.db'],            // страницы аналогов
+    '/catalog/**': ['./data/catalog.db'],            // каталог + пагинация + layout
+    '/brand/**': ['./data/catalog.db'],             // страницы брендов
+    '/brands': ['./data/catalog.db'],               // индекс брендов
+    '/compare/**': ['./data/catalog.db'],           // сравнение позиций
+    '/[[]slug[]]': ['./data/catalog.db'],           // SEO-хабы /[slug]
+    '/sitemap-*.xml': ['./data/catalog.db'],        // 6 sitemap-карт
+    '/yml/**': ['./data/catalog.db'],               // YML для маркетплейсов
+    '/api/search': ['./data/catalog.db'],           // поиск по каталогу
+    '/api/bom-parse': ['./data/catalog.db'],        // BOM-парсер
+    '/admin/**': ['./data/catalog.db'],             // demand-аналитика
+    middleware: ['./data/catalog.db'],               // 301-редиректы SKU/категорий/брендов
+  },
+
   // SEO (2026-11-23): безопасный blue/green деплой — safe-deploy.sh собирает
   // в .next-new (NEXT_DIST_DIR), не трогая рабочий .next работающего инстанса.
   distDir: process.env.NEXT_DIST_DIR || '.next',
@@ -12,14 +40,13 @@ const nextConfig: NextConfig = {
     contentDispositionType: 'attachment',
     contentSecurityPolicy: "default-src 'self'; script-src 'none'; sandbox;",
   },
-  // Игнорировать ошибки типов TypeScript и ESLint при production-сборке.
+  // Игнорировать ошибки типов TypeScript при production-сборке.
   // Это позволяет деплоить срочные UI-фиксы, не блокируясь на несущественных
   // type-несоответствиях в legacy-коде (например, component-enricher.ts).
+  // (Ключ eslint удалён: в Next.js 16 встроенный ESLint-прогон при сборке
+  // упразднён, ключа eslint в типе NextConfig больше нет.)
   typescript: {
     ignoreBuildErrors: true,
-  },
-  eslint: {
-    ignoreDuringBuilds: true,
   },
   async redirects() {
     return [

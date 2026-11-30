@@ -61,7 +61,7 @@ const fpgaAnalogs = analogMap.filter(
 // Metadata
 // ---------------------------------------------------------------------------
 
-export const revalidate = 3600;
+export const revalidate = 86400; // ISR 24ч: каталог обновляется вместе с data/catalog.db (npm run db:sync)
 
 export function generateMetadata(): Metadata {
   return {

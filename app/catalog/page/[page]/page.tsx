@@ -13,7 +13,7 @@ const BASE_URL = 'https://www.chip-net.ru';
 const PAGE_SIZE = 100;
 const MAX_PAGES = 200; // safety cap
 
-export const revalidate = 3600;
+export const revalidate = 86400; // ISR 24ч: каталог обновляется вместе с data/catalog.db (npm run db:sync)
 // SEO (2026-11-23): убран force-static — он игнорировал query-параметры и не
 // позволял отдать noindex для URL вида /catalog/page/7?brand=... Теперь запросы
 // с параметрами фильтрации/поиска рендерятся динамически с robots: noindex, follow,

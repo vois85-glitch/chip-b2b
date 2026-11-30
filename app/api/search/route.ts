@@ -1,13 +1,15 @@
 // app/api/search/route.ts — Typo-tolerant search API with Zero-Results fallback
-// Uses Supabase ilike for case-insensitive partial matching (NOT fuse.js — would kill RAM on 50k SKUs)
+// Searches the embedded SQLite catalog (data/catalog.db, readonly).
 //
 // 3 response states:
 //   1. 'exact'     — exact SKU match found
 //   2. 'analogues' — no exact, but partial matches exist
 //   3. 'zero'      — nothing found at all, prompt user to request
 //
-// Zero-results are logged to `search_zero_results` table for demand analytics.
-// Insert is wrapped in try-catch so it NEVER blocks the API response.
+// МИГРАЦИЯ 2026-11-30: zero-result demand analytics больше не пишется в БД
+// (файловая система Vercel в runtime только для чтения). Нулевые запросы
+// фиксируются структурной строкой в логах лямбды — Vercel Logs / Log Drains
+// собирают их так же, как раньше таблицу search_zero_results.
 
 import { NextRequest, NextResponse } from 'next/server';
 import { supabase } from '@/lib/supabase';
@@ -85,30 +87,28 @@ function precleanQuery(q: string): string {
   return s.trim();
 }
 
-// Log zero-result to Supabase for demand analytics
-// Wrapped in try-catch — NEVER throws, NEVER blocks API response
-// Captures: query, normalized, referrer, user_agent
+// Log zero-result for demand analytics.
+// МИГРАЦИЯ 2026-11-30: записи в БД нет (readonly FS на Vercel) — фиксируем
+// структурную строку в stdout лямбды. Формат лога:
+//   [search:zero] {"query":"...","normalized":"...","referrer":"...","user_agent":"..."}
+// Собирается через Vercel Logs / Log Drains. Wrapped in try-catch — never throws.
 async function logZeroResult(
   query: string,
   normalized: string,
   req: NextRequest
 ): Promise<void> {
   try {
-    const { error } = await supabase
-      .from('search_zero_results')
-      .insert({
-        query,
-        normalized,
-        referrer: req.headers.get('referer') || null,
-        user_agent: req.headers.get('user-agent') || null,
-      });
-    if (error) {
-      // Table might not exist yet, or RLS blocked — log but don't fail
-      console.warn('[search] zero-result logging failed (table may not exist yet):', error.message);
-    }
-  } catch (err) {
-    // Network error, etc. — never block the API
-    console.warn('[search] zero-result logging error:', err);
+    console.warn(
+      '[search:zero] ' +
+        JSON.stringify({
+          query,
+          normalized,
+          referrer: req.headers.get('referer') || null,
+          user_agent: req.headers.get('user-agent') || null,
+        })
+    );
+  } catch {
+    // никогда не блокируем ответ API
   }
 }
 

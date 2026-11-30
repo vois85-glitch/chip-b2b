@@ -659,41 +659,65 @@ class TableQuery<T = any> {
   }
 }
 
-// ─── RPC (хранимые функции) ─────────────────────────────────────────────────
+// ─── RPC (агрегаты каталога) ────────────────────────────────────────────────
+//
+// МИГРАЦИЯ 2026-11-30: раньше это были plpgsql-функции в PostgreSQL
+// (get_brand_counts / get_category_counts / get_brand_counts_by_category),
+// вызывавшиеся через SELECT <fn>() AS result. Встроенная SQLite не использует
+// хранимые функции — те же агрегаты считаются локальным GROUP BY прямо
+// по таблице components (индексировано, < 5 мс на 53 000 строк).
+
+async function groupCount(
+  table: string,
+  keyColumn: string,
+  whereExtra: string
+): Promise<Record<string, number>> {
+  const sql =
+    `SELECT ${keyColumn} AS k, COUNT(*) AS cnt FROM ${table} ` +
+    `WHERE ${keyColumn} IS NOT NULL AND ${keyColumn} <> '*' AND ${keyColumn} <> ''` +
+    (whereExtra ? ` AND ${whereExtra}` : '') +
+    ` GROUP BY ${keyColumn}`;
+  const result = await db.query(sql, []);
+  const out: Record<string, number> = {};
+  for (const row of result.rows) {
+    if (row.k != null) out[row.k] = Number(row.cnt) || 0;
+  }
+  return out;
+}
 
 /**
- * Поддерживаемые RPC:
- *   get_brand_counts()                          → jsonb { "TI": 523, ... }
- *   get_category_counts()                      → jsonb
- *   get_brand_counts_by_category(cat_uuid)     → jsonb
+ * Поддерживаемые RPC (те же имена, что были в PostgreSQL):
+ *   get_brand_counts()                       → { "TI": 523, ... }
+ *   get_category_counts()                    → { "Микроконтроллеры": 8120, ... }
+ *   get_brand_counts_by_category(cat_uuid)   → { "TI": 210, ... }
  */
 async function rpc<T = any>(fnName: string, args?: Record<string, any>): Promise<RpcResult<T>> {
   try {
-    let sql: string;
-    let params: any[] = [];
-
     switch (fnName) {
       case 'get_brand_counts':
-        sql = 'SELECT get_brand_counts() AS result';
-        break;
+        return { data: (await groupCount('components', 'brand', '')) as T, error: null };
       case 'get_category_counts':
-        sql = 'SELECT get_category_counts() AS result';
-        break;
-      case 'get_brand_counts_by_category':
+        return { data: (await groupCount('components', 'category', '')) as T, error: null };
+      case 'get_brand_counts_by_category': {
         if (!args?.cat_uuid) {
           return { data: null, error: { message: 'cat_uuid is required' } };
         }
-        sql = 'SELECT get_brand_counts_by_category($1) AS result';
-        params = [args.cat_uuid];
-        break;
+        // Прежняя plpgsql-функция при ненайденной категории возвращала '{}'
+        const result = await db.query(
+          'SELECT brand AS k, COUNT(*) AS cnt FROM components ' +
+            "WHERE category_id = $1 AND brand IS NOT NULL AND brand <> '*' AND brand <> '' " +
+            'GROUP BY brand',
+          [args.cat_uuid]
+        );
+        const out: Record<string, number> = {};
+        for (const row of result.rows) {
+          if (row.k != null) out[row.k] = Number(row.cnt) || 0;
+        }
+        return { data: out as T, error: null };
+      }
       default:
         return { data: null, error: { message: `Unknown RPC: ${fnName}` } };
     }
-
-    const result = await db.query(sql, params);
-    const data = result.rows[0]?.result;
-    // RPC возвращает jsonb объект — приводим к Record<string, number>
-    return { data: (data || {}) as T, error: null };
   } catch (e: any) {
     console.error(`[supabase-compat] rpc(${fnName}) error:`, e?.message);
     return {

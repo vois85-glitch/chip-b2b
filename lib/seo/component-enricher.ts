@@ -1394,9 +1394,11 @@ export function enrichComponent(
     || 'Электронные компоненты';
   const type = enrichPattern?.type
     || 'Электронный компонент';
-  const pkg = enrichPattern?.specs?.['Корпус']
+  // "Корпус" в справочнике specs может быть числом — приводим к строке
+  const pkgRaw = enrichPattern?.specs?.['Корпус']
     || extractPackageFromAttributes(dbAttributes)
     || '';
+  const pkg = pkgRaw == null ? '' : String(pkgRaw);
 
   // === SPECS ===
   // Начинаем с шаблона из enrichPattern, затем дополняем/перебиваем данными из БД
