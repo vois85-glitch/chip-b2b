@@ -212,6 +212,7 @@ async function main() {
   const pg = new Client({
     connectionString: DATABASE_URL,
     ...(isLocalhost ? {} : { ssl: { rejectUnauthorized: false } }),
+    connectionTimeoutMillis: 30000, // иначе при «молчащем» прокси Neon скрипт виснет бесконечно
     statement_timeout: 120000,
     query_timeout: 120000,
   });
