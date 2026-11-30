@@ -154,29 +154,15 @@ async function GET_IMPL() {
     console.error('[sitemap-static] brand fetch error:', e);
   }
 
-  // 4b. Catalog pagination pages (/catalog/page/1..N) — crawlable URLs
-  // that surface 100 components per page for search engines.
-  try {
-    const { count: catalogCount } = await supabase
-      .from('components')
-      .select('*', { count: 'exact', head: true });
-    const PAGE_SIZE = 100;
-    const MAX_PAGES = 200;
-    const totalPages = Math.min(
-      Math.max(1, Math.ceil((catalogCount || 0) / PAGE_SIZE)),
-      MAX_PAGES
-    );
-    for (let i = 1; i <= totalPages; i++) {
-      urls.push({
-        loc: `${BASE_URL}/catalog/page/${i}`,
-        lastmod: now,
-        changefreq: 'weekly',
-        priority: '0.8',
-      });
-    }
-  } catch (e) {
-    console.error('[sitemap-static] catalog pagination error:', e);
-  }
+  // 4b. Пагинация каталога /catalog/page/N — УДАЛЕНА из sitemap (audit 2026-11-30):
+  //   • /catalog/page/1 имеет canonical → /catalog (неканонический вариант — в
+  //     sitemap должен попадать только URL, совпадающий с собственным canonical);
+  //   • товары полностью покрыты sitemap-products-{1,2,3}.xml (все ~53K SKU);
+  //   • страницы остаются доступными для краулинга по внутренним ссылкам
+  //     (robots.txt: Allow /catalog/page/ — блокировки нет).
+  // Проверено живым аудитом 2026-11-30: 200 URL пагинации, все 200 OK,
+  // но page/1 каноникализируется на /catalog, остальные — дублёры поисковой
+  // выдачи без SEO-ценности (GSC «Вариант страницы с тегом canonical»).
 
   // 4c. Все категории из БД (level 1 + 2) с ЧПУ /catalog/<parent>/<child>
   // После миграции 13.07.2026 у нас 173 категории (6 root + 30 level-2 + 137 level-3).
@@ -318,6 +304,13 @@ async function GET_IMPL() {
     });
   }
   // Real analog mappings (must match app/analog/[original]/page.tsx keys)
+  // SEO FIX (audit 2026-11-30):
+  //   • убран 'TPS5430' — /analog/TPS5430 отдаёт HTTP 404 (нет маршрута);
+  //   • 'ATmega328P' → 'ATMEGA328P' — страница /analog/[original] приводит slug
+  //     к верхнему регистру в canonical, поэтому в sitemap должен быть только
+  //     канонический вариант ATMEGA328P (иначе GSC «Вариант страницы с тегом
+  //     canonical»). Проверено живым аудитом: /analog/ATMEGA328P — 200,
+  //     canonical=self.
   const analogMappings = [
     'stm32f103-gd32f103',
     'stm32f407-gd32f407',
@@ -325,8 +318,7 @@ async function GET_IMPL() {
     'STM32F103C8T6',
     'STM32F407VET6',
     'ESP32-WROOM-32',
-    'ATmega328P',
-    'TPS5430',
+    'ATMEGA328P',
     'LM2596',
     'AMS1117',
   ];
