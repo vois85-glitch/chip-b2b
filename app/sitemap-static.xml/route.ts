@@ -7,6 +7,7 @@ import { supabase } from '@/lib/supabase';
 import { seoPages } from '@/lib/seo-pages-data';
 import { blogPosts } from '@/lib/blog-data';
 import { brandUrl } from '@/lib/brand-url';
+import { formatIsoDate } from '@/lib/format-date';
 
 export const runtime = 'nodejs';
 export const revalidate = 86400; // ISR 24ч: каталог обновляется вместе с data/catalog.db (npm run db:sync)
@@ -179,7 +180,7 @@ async function GET_IMPL() {
       for (const cat of rootCategories) {
         urls.push({
           loc: `${BASE_URL}/catalog/${cat.slug}`,
-          lastmod: cat.updated_at ? cat.updated_at.split('T')[0] : now,
+          lastmod: formatIsoDate(cat.updated_at),
           changefreq: 'weekly',
           priority: '0.9',
         });
@@ -207,7 +208,7 @@ async function GET_IMPL() {
         if (!parentSlug) continue;
         urls.push({
           loc: `${BASE_URL}/catalog/${parentSlug}/${cat.slug}`,
-          lastmod: cat.updated_at ? cat.updated_at.split('T')[0] : now,
+          lastmod: formatIsoDate(cat.updated_at),
           changefreq: 'weekly',
           priority: '0.8',
         });
@@ -232,7 +233,7 @@ async function GET_IMPL() {
         if (redirectedBrandSlugs.has(brand.slug)) continue;
         urls.push({
           loc: `${BASE_URL}/brand/${brand.slug}`,
-          lastmod: brand.updated_at ? brand.updated_at.split('T')[0] : now,
+          lastmod: formatIsoDate(brand.updated_at),
           changefreq: 'weekly',
           priority: '0.7',
         });

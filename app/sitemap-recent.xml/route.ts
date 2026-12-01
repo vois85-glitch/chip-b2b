@@ -11,6 +11,7 @@
 
 import { NextResponse } from 'next/server';
 import { supabase } from '@/lib/supabase';
+import { formatIsoDate } from '@/lib/format-date';
 
 export const dynamic = 'force-static';
 export const revalidate = 86400; // 24 hours
@@ -27,8 +28,6 @@ function escapeXml(s: string): string {
 }
 
 async function GET_IMPL() {
-  const now = new Date().toISOString().split('T')[0];
-
   // Получаем последние 1000 компонентов, отсортированных по дате создания
   const { data, error } = await supabase
     .from('components')
@@ -39,10 +38,10 @@ async function GET_IMPL() {
   const components = data || [];
 
   const urls = components
-    .map((c: { sku: string; created_at?: string }) => {
-      const lastmod = c.created_at
-        ? new Date(c.created_at).toISOString().split('T')[0]
-        : now;
+    .map((c: { sku: string; created_at?: string | number | null }) => {
+      // formatIsoDate безопасно обрабатывает ISO-строку, числовой timestamp
+      // (секунды/миллисекунды), null/undefined — никогда не бросает.
+      const lastmod = formatIsoDate(c.created_at);
       // encodeURIComponent кодирует #, &, ?, +, пробел и т.д.
       // escapeXml дополнительно экранирует & (из %26 и т.п.) для XML-валидности
       const loc = escapeXml(`${BASE_URL}/component/${encodeURIComponent(c.sku)}`);
