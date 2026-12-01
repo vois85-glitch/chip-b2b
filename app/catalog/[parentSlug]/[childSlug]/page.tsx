@@ -24,12 +24,12 @@ import { robotsForSearchParams, SearchParamsRecord } from '@/lib/seo/filter-para
 
 const BASE_URL = 'https://www.chip-net.ru';
 
-export const revalidate = 86400; // ISR 24ч: каталог обновляется вместе с data/catalog.db (npm run db:sync)
+export const revalidate = 2592000; // ISR 30д: каталог обновляется вместе с data/catalog.db (npm run db:sync)
 // SEO FIX (2026-11-13): убран force-dynamic — конфликтовал с revalidate,
 // отключая ISR и заставляя каждый визит бить Supabase.
 // МИГРАЦИЯ 2026-11-30: force-dynamic снят — данные теперь читаются из встроенной
 // SQLite (data/catalog.db, readonly), внешний вызов в сеть невозможен, и ISR
-// (revalidate 86400 выше + dynamicParams: true, рендер по запросу) отдаёт
+// (revalidate 2592000 выше + dynamicParams: true, рендер по запросу) отдаёт
 // страницы каталога с CDN. Причина прежнего 500 при ISR была в недоступной
 // сетевой БД — с локальным файлом она исключена.
 export const dynamicParams = true;  // Разрешить params не из generateStaticParams

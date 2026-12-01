@@ -10,8 +10,8 @@ import { brandUrl } from '@/lib/brand-url';
 import { formatIsoDate } from '@/lib/format-date';
 
 export const runtime = 'nodejs';
-export const revalidate = 86400; // ISR 24ч: каталог обновляется вместе с data/catalog.db (npm run db:sync)
-export const dynamic = 'force-static'; // ISR — build once, revalidate every hour
+export const revalidate = 2592000; // ISR 30д: каталог обновляется вместе с data/catalog.db (npm run db:sync)
+export const dynamic = 'force-static'; // ISR — build once, revalidate 30 дней
 
 const BASE_URL = 'https://www.chip-net.ru';
 

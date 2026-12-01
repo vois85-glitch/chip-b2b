@@ -43,7 +43,7 @@ const CATEGORY_SLUGS: Record<string, string> = {
   'LED драйверы': 'led-drayvery',
 };
 
-export const revalidate = 86400; // ISR 24ч: каталог обновляется вместе с data/catalog.db (npm run db:sync)
+export const revalidate = 2592000; // ISR 30д: каталог обновляется вместе с data/catalog.db (npm run db:sync)
 
 // SEO FIX (2026-11-13): Раньше getCategories() и getBrands() делали
 // `supabase.from('components').select('category, name, sku')` БЕЗ limit —

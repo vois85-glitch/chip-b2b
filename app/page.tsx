@@ -8,7 +8,7 @@ import Contacts from '@/components/sections/Contacts';
 // force-dynamic (useSearchParams в клиентском дереве) устранена: BomUpload
 // (использует useSearchParams) обёрнут в <Suspense> — Next.js допускает ISR
 // с таким CSR-bailout. Прямых запросов к БД на главной нет.
-export const revalidate = 86400;
+export const revalidate = 2592000;
 
 // Code splitting: тяжёлые компоненты ниже первого экрана грузятся лениво
 const BomUpload = nextDynamic(() => import('@/components/sections/BomUpload'));

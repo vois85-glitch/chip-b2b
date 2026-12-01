@@ -11,7 +11,7 @@ import { robotsForSearchParams, SearchParamsRecord } from '@/lib/seo/filter-para
 
 const BASE_URL = 'https://www.chip-net.ru';
 
-export const revalidate = 86400; // ISR 24ч: каталог обновляется вместе с data/catalog.db (npm run db:sync)
+export const revalidate = 2592000; // ISR 30д: каталог обновляется вместе с data/catalog.db (npm run db:sync)
 // SEO FIX (2026-11-13): убран force-dynamic — он отключал ISR и заставлял
 // каждый визит делать живые запросы к Supabase (усиливало превышение egress quota).
 // Теперь страница кэшируется на час.

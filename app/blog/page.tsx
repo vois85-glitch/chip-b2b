@@ -4,7 +4,7 @@ import { blogPosts } from '@/lib/blog-data';
 import BreadcrumbNav from '@/components/ui/BreadcrumbNav';
 
 const BASE_URL = 'https://www.chip-net.ru';
-export const revalidate = 86400;
+export const revalidate = 2592000;
 
 export const metadata: Metadata = {
  title: 'Блог | Экспертиза в электронике',

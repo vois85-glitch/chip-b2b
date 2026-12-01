@@ -13,7 +13,7 @@ import { robotsForSearchParams, SearchParamsRecord } from '@/lib/seo/filter-para
 
 const BASE_URL = 'https://www.chip-net.ru';
 
-export const revalidate = 86400; // ISR 24ч: каталог обновляется вместе с data/catalog.db (npm run db:sync)
+export const revalidate = 2592000; // ISR 30д: каталог обновляется вместе с data/catalog.db (npm run db:sync)
 export const dynamicParams = false;  // audit 2026-07-20: 404 for unknown parentSlug (was 200 soft-404)
 
 type Props = {

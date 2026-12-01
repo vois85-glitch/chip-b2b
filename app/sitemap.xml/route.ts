@@ -10,7 +10,7 @@
 
 // МИГРАЦИЯ 2026-11-30: force-dynamic убран — индексная карта статична по составу
 // дочерних sitemap, отдаётся с ISR-кэшем 24ч.
-export const revalidate = 86400;
+export const revalidate = 2592000;
 
 const BASE_URL = 'https://www.chip-net.ru';
 

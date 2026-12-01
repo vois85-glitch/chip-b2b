@@ -17,7 +17,7 @@ const PAGE_URL = `${BASE_URL}/stm32`;
 // Metadata
 // ---------------------------------------------------------------------------
 
-export const revalidate = 3600;
+export const revalidate = 2592000;
 
 export function generateMetadata(): Metadata {
   return {

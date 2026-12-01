@@ -14,7 +14,7 @@ import { supabase } from '@/lib/supabase';
 import { formatIsoDate } from '@/lib/format-date';
 
 export const dynamic = 'force-static';
-export const revalidate = 86400; // 24 hours
+export const revalidate = 2592000; // 30 дней
 
 const BASE_URL = 'https://www.chip-net.ru';
 

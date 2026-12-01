@@ -4,7 +4,7 @@ import BreadcrumbNav from '@/components/ui/BreadcrumbNav';
 
 const BASE_URL = 'https://www.chip-net.ru';
 
-export const revalidate = 3600;
+export const revalidate = 2592000;
 
 export const metadata: Metadata = {
  title: 'Отраслевые решения — электронные компоненты для промышленности',

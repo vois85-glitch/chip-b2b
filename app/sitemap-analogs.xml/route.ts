@@ -10,7 +10,7 @@ import { supabase } from '@/lib/supabase';
 export const runtime = 'nodejs';
 // МИГРАЦИЯ 2026-11-30: force-dynamic убран — роут читает встроенную SQLite
 // (data/catalog.db) и отдаётся с ISR-кэшем 24ч (как products-1/2/3).
-export const revalidate = 86400;
+export const revalidate = 2592000;
 
 const BASE_URL = 'https://www.chip-net.ru';
 
