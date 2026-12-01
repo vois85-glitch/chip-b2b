@@ -16,6 +16,8 @@ import { getRelatedBlogPosts } from '@/lib/blog-links';
 const BASE_URL = 'https://www.chip-net.ru';
 
 export const revalidate = 2592000; // ISR 30д: каталог обновляется вместе с data/catalog.db (npm run db:sync)
+// ВРЕМЕННО (диагностика 500 на Vercel для не-ASCII SKU): отключаем ISR-кэш.
+export const dynamic = 'force-dynamic';
 
 type Component = {
   sku: string;
