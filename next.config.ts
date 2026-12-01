@@ -50,6 +50,45 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     return [
+      // === Legacy catalog URLs (audit 2026-12-01) ===
+      // После миграции каталога на SQLite категории стали плоскими (level=1,
+      // parent_id=NULL): групп «Активные»/«Пассивные» больше нет. Старые URL
+      // /catalog/active/* и /catalog/passive/* отдавали soft-404 (200 OK с
+      // «Категория не найдена»). 301 на рабочую страницу категории.
+      { source: '/catalog/active', destination: '/catalog', statusCode: 301 },
+      // /catalog/kategorii — виртуальная корневая группа (не категория): пустая
+      // страница с HTTP 200 (soft-404). Ведём на общий каталог.
+      { source: '/catalog/kategorii', destination: '/catalog', statusCode: 301 },
+      // Старый слаг хаба Xilinx (audit 2026-12-01: вёл на 404 с /fpga-hub)
+      { source: '/xilinx-hub', destination: '/xilinx', statusCode: 301 },
+      { source: '/catalog/kategorii/kategorii', destination: '/catalog', statusCode: 301 },
+      { source: '/catalog/passive', destination: '/catalog', statusCode: 301 },
+      // Старые слаги, не совпадающие с текущими (переименованы при миграции).
+      // Без этих правил общий шаблон ниже отправил бы на /catalog/<старый-слаг> → 404.
+      { source: '/catalog/active/plis-fpga', destination: '/catalog/fpga', statusCode: 301 },
+      { source: '/catalog/passive/plis-fpga', destination: '/catalog/fpga', statusCode: 301 },
+      { source: '/catalog/active/mikrokontrollery', destination: '/catalog/arm-kontrollery', statusCode: 301 },
+      { source: '/catalog/passive/mikrokontrollery', destination: '/catalog/arm-kontrollery', statusCode: 301 },
+      { source: '/catalog/active/moduli-i-platy', destination: '/moduli-i-platy', statusCode: 301 },
+      { source: '/catalog/passive/moduli-i-platy', destination: '/moduli-i-platy', statusCode: 301 },
+      { source: '/catalog/active/kabeli-i-provoda', destination: '/kabeli-i-provoda', statusCode: 301 },
+      { source: '/catalog/passive/kabeli-i-provoda', destination: '/kabeli-i-provoda', statusCode: 301 },
+      { source: '/catalog/active/raz-yomy', destination: '/catalog/razemy', statusCode: 301 },
+      { source: '/catalog/passive/raz-yomy', destination: '/catalog/razemy', statusCode: 301 },
+      { source: '/catalog/active/impulsnye-stabilizatory', destination: '/catalog/impulsnye-stabilizatory-dc-dc', statusCode: 301 },
+      { source: '/catalog/passive/impulsnye-stabilizatory', destination: '/catalog/impulsnye-stabilizatory-dc-dc', statusCode: 301 },
+      { source: '/catalog/active/lineynye-stabilizatory', destination: '/catalog/lineynye-stabilizatory-ldo', statusCode: 301 },
+      { source: '/catalog/passive/lineynye-stabilizatory', destination: '/catalog/lineynye-stabilizatory-ldo', statusCode: 301 },
+      { source: '/catalog/active/montazh-i-aksessuary', destination: '/catalog/montazh', statusCode: 301 },
+      { source: '/catalog/passive/montazh-i-aksessuary', destination: '/catalog/montazh', statusCode: 301 },
+      { source: '/catalog/active/kvartsy-i-rezonatory', destination: '/catalog/kvartsy', statusCode: 301 },
+      { source: '/catalog/passive/kvartsy-i-rezonatory', destination: '/catalog/kvartsy', statusCode: 301 },
+      // Уточнение до общего правила: старый слаг fil-try → filtry
+      { source: '/catalog/passive/fil-try', destination: '/catalog/filtry', statusCode: 301 },
+      // Все остальные старые подкатегории → одноимённая категория /catalog/<slug>
+      { source: '/catalog/active/:slug', destination: '/catalog/:slug', statusCode: 301 },
+      { source: '/catalog/passive/:slug', destination: '/catalog/:slug', statusCode: 301 },
+
       // === Common user URLs → canonical pages (fix 404s) ===
       { source: '/about', destination: '/o-kompanii', permanent: true },
       { source: '/contacts', destination: '/kontakty', statusCode: 301 },
@@ -87,8 +126,8 @@ const nextConfig: NextConfig = {
       { source: '/analog/ATMEGA328P-AU', destination: '/catalog?search=ATMEGA328P-AU', permanent: true },
       { source: '/analog/CH32F103C8T6', destination: '/catalog?search=CH32F103C8T6', permanent: true },
       { source: '/analog/AD8606ARMZ', destination: '/catalog?search=AD8606ARMZ', permanent: true },
-      // audit 2026-07-24 P1: /catalog/mikrokontrollery — old category slug, redirect to /catalog
-      { source: '/catalog/mikrokontrollery', destination: '/catalog', permanent: true },
+      // audit 2026-07-24 P1: /catalog/mikrokontrollery — old category slug → /catalog/arm-kontrollery
+      { source: '/catalog/mikrokontrollery', destination: '/catalog/arm-kontrollery', permanent: true },
       // audit 2026-07-24 P1: /mcp and /sse — likely bot/scanner probes, redirect to homepage
       { source: '/mcp', destination: '/', permanent: true },
       { source: '/sse', destination: '/', permanent: true },
@@ -101,9 +140,6 @@ const nextConfig: NextConfig = {
       { source: '/privoda', destination: '/catalog/electromech/privoda', permanent: true },
       // audit 2026-07-23: /blog/obzor-stm32 doesn't exist, redirect to closest match
       { source: '/blog/obzor-stm32', destination: '/blog/analogi-stm32-gd32-hk32-ch32', permanent: true },
-
-      // audit 2026-07-21: renamed slug fil-try → filtry in DB, keep 301 for old URL
-      { source: '/catalog/passive/fil-try', destination: '/catalog/passive/filtry', permanent: true },
 
       { source: '/geo/:city*', destination: '/', permanent: true },
       { source: '/geo', destination: '/', permanent: true },

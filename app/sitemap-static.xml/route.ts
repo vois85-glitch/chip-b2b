@@ -178,6 +178,8 @@ async function GET_IMPL() {
       .order('sort_order', { ascending: true });
     if (rootCategories) {
       for (const cat of rootCategories) {
+        // «kategorii» — виртуальная корневая группа, не категория: в sitemap не нужна.
+        if (cat.slug === 'kategorii') continue;
         urls.push({
           loc: `${BASE_URL}/catalog/${cat.slug}`,
           lastmod: formatIsoDate(cat.updated_at),

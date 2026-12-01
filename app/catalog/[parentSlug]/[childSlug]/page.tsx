@@ -102,11 +102,15 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   const title = category.seo_title || `${category.name} — купить оптом с доставкой по РФ`;
   const description = category.seo_description || category.description || `${category.name} — поставка электронных компонентов оптом. Проверка в лаборатории СВП, доставка по РФ и ЕАЭС, от 1 шт.`;
   const url = `${BASE_URL}/catalog/${parentSlug}/${childSlug}`;
+  // 2026-12-01: /catalog/kategorii/<slug> — технический URL плоской категории.
+  // Канонической страницей категории является /catalog/<slug> (она же в sitemap),
+  // чтобы не плодить дубли между двумя вариантами товарного листинга.
+  const canonicalUrl = parentSlug === 'kategorii' ? `${BASE_URL}/catalog/${childSlug}` : url;
 
   return {
     title,
     description,
-    alternates: { canonical: url },
+    alternates: { canonical: canonicalUrl },
     openGraph: {
       title,
       description,

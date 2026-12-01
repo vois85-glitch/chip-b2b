@@ -116,7 +116,7 @@ export default function RelatedAlternatives({
                 {alts.map((alt) => (
                   <tr key={alt.sku} className="border-b border-[#f0f0f0] hover:bg-[#f8faf7] transition-colors">
                     <td className="py-3 px-4">
-                      <Link prefetch={false} href={`/component/${alt.sku}`} className="font-mono font-semibold text-[#02a391] hover:underline">
+                      <Link prefetch={false} href={`/component/${encodeURIComponent(alt.sku)}`} className="font-mono font-semibold text-[#02a391] hover:underline">
                         {alt.sku}
                       </Link>
                     </td>
@@ -175,7 +175,7 @@ export default function RelatedAlternatives({
             {alsoSource.map((item) => (
               <Link
                 key={item.sku}
-                href={`/component/${item.sku}`}
+                href={`/component/${encodeURIComponent(item.sku)}`}
                 className="group bg-white border border-[#e8e8e8] rounded-lg p-4 hover:border-[#02a391]/30 hover:shadow-md transition-all"
               >
                 <div className="font-mono text-sm font-bold text-[#02a391] group-hover:underline mb-1">{item.sku}</div>

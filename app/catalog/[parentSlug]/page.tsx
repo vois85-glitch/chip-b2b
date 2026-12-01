@@ -10,6 +10,7 @@ import Link from 'next/link';
 import BreadcrumbNav from '@/components/ui/BreadcrumbNav';
 import { notFound } from 'next/navigation';
 import { robotsForSearchParams, SearchParamsRecord } from '@/lib/seo/filter-params';
+import ProductCard from '@/components/ui/ProductCard';
 
 const BASE_URL = 'https://www.chip-net.ru';
 
@@ -101,6 +102,23 @@ export default async function GroupPage({ params }: Props) {
     })
   );
 
+  // МИГРАЦИЯ 2026-12-01: категории стали плоскими (level=1, parent_id=NULL),
+  // поэтому у группы больше нет подкатегорий. Раньше такая страница показывала
+  // «В этой группе пока нет категорий» с HTTP 200 — классический soft-404
+  // (38 страниц каталога). Теперь группа показывает товары самой категории.
+  let groupProducts: any[] = [];
+  let groupTotal = 0;
+  if (categoriesWithCounts.length === 0) {
+    const { data, count } = await supabase
+      .from('components')
+      .select('id, sku, name, brand, category, category_id, status, attributes', { count: 'exact' })
+      .eq('category_id', group.id)
+      .order('id', { ascending: true })
+      .range(0, 47);
+    groupProducts = data || [];
+    groupTotal = count || 0;
+  }
+
   const url = `${BASE_URL}/catalog/${parentSlug}`;
   const h1 = group.meta_h1 || group.name;
 
@@ -165,12 +183,53 @@ export default async function GroupPage({ params }: Props) {
             </div>
 
             {categoriesWithCounts.length === 0 && (
-              <div className="text-center py-20">
-                <p className="text-[#757575]">В этой группе пока нет категорий.</p>
-                <Link href="/catalog" className="text-[#059669] hover:underline mt-4 inline-block">
-                  ← В каталог
-                </Link>
-              </div>
+              <>
+                <div className="flex flex-wrap items-baseline justify-between gap-3 mb-5">
+                  <h2 className="text-xl md:text-2xl font-bold text-[#121212]">
+                    Товары категории «{group.name}»
+                  </h2>
+                  <span className="text-sm text-[#757575]">
+                    Показано {groupProducts.length} из {groupTotal.toLocaleString('ru-RU')}
+                  </span>
+                </div>
+
+                {groupProducts.length > 0 ? (
+                  <>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                      {groupProducts.map((c: any) => (
+                        <ProductCard
+                          key={c.sku}
+                          product={{
+                            sku: c.sku,
+                            name: c.name,
+                            brand: c.brand,
+                            category: c.category,
+                            status: c.status,
+                            attributes: c.attributes,
+                          }}
+                        />
+                      ))}
+                    </div>
+                    {groupTotal > groupProducts.length && (
+                      <div className="text-center mt-10">
+                        <Link
+                          href={`/catalog/kategorii/${parentSlug}`}
+                          className="inline-block px-6 py-3 bg-primary hover:bg-primary-dark rounded-lg font-semibold text-[#121212] transition-colors"
+                        >
+                          Все товары категории ({groupTotal.toLocaleString('ru-RU')}) →
+                        </Link>
+                      </div>
+                    )}
+                  </>
+                ) : (
+                  <div className="text-center py-20">
+                    <p className="text-[#757575]">В этой группе пока нет товаров.</p>
+                    <Link href="/catalog" className="text-[#059669] hover:underline mt-4 inline-block">
+                      ← В каталог
+                    </Link>
+                  </div>
+                )}
+              </>
             )}
           </div>
         </section>

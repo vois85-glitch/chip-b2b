@@ -1,5 +1,6 @@
 import { Metadata } from 'next';
 import Link from 'next/link';
+import { hasSku, brandHrefByName } from '@/lib/catalog-presence';
 import AiSearchBlock from '@/components/seo/AiSearchBlock';
 import InternalLinkGrid from '@/components/seo/InternalLinkGrid';
 import JsonLd from '@/components/seo/JsonLd';
@@ -565,25 +566,33 @@ export default function Stm32Page() {
                             className="px-4 py-3 font-mono font-semibold text-primary whitespace-nowrap align-top"
                             rowSpan={entry.analogs.length}
                           >
-                            <Link
-                              href={`/catalog?search=${encodeURIComponent(entry.original)}`}
-                              className="hover:underline"
-                            >
-                              {entry.original}
-                            </Link>
+                            {hasSku(entry.original) ? (
+                              <Link
+                                href={`/component/${encodeURIComponent(entry.original)}`}
+                                className="hover:underline"
+                              >
+                                {entry.original}
+                              </Link>
+                            ) : (
+                              <span>{entry.original}</span>
+                            )}
                           </td>
                         )}
                         <td className="px-4 py-3 font-mono text-[#121212]">
-                          <Link
-                            href={`/catalog?search=${encodeURIComponent(alt.sku)}`}
-                            className="hover:text-primary hover:underline transition-colors"
-                          >
-                            {alt.sku}
-                          </Link>
+                          {hasSku(alt.sku) ? (
+                            <Link
+                              href={`/component/${encodeURIComponent(alt.sku)}`}
+                              className="hover:text-primary hover:underline transition-colors"
+                            >
+                              {alt.sku}
+                            </Link>
+                          ) : (
+                            <span>{alt.sku}</span>
+                          )}
                         </td>
                         <td className="px-4 py-3 text-[#555]">
                           <Link
-                            href={`/brand/${alt.brand.toLowerCase().replace(/\s+/g, '-')}`}
+                            href={brandHrefByName(alt.brand)}
                             className="hover:text-primary transition-colors"
                           >
                             {alt.brand}
@@ -731,7 +740,7 @@ export default function Stm32Page() {
                   { sku: 'GD32F103C8T6', brand: 'Gigadevice', compatibility: 'Pin-to-pin совместим' },
                   { sku: 'HK32F103C8T6', brand: 'HKMicro', compatibility: 'Pin-to-pin совместим' },
                   { sku: 'CH32F103C8T6', brand: 'WCH', compatibility: 'Близкий аналог' },
-                ]}
+                ].filter((alt) => hasSku(alt.sku))}
               />
             </div>
           </div>

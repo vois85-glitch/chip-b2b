@@ -49,7 +49,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
   if (!component) return { title: "Компонент не найден" };
 
-  const url = `${BASE_URL}/component/${sku}`;
+  const url = `${BASE_URL}/component/${encodeURIComponent(sku)}`;
   const isEOL = component.status === 'EOL';
 
   // ✅ Smart Title: использует generateComponentTitle для категорийных шаблонов
@@ -155,7 +155,7 @@ export default async function ComponentPage({ params }: Props) {
     notFound();
   }
 
-  const url = `${BASE_URL}/component/${sku}`;
+  const url = `${BASE_URL}/component/${encodeURIComponent(sku)}`;
   const isEOL = component.status === 'EOL';
 
   // ✅ Читаем готовые характеристики из JSONB-колонки `attributes`.
@@ -451,7 +451,7 @@ export default async function ComponentPage({ params }: Props) {
                   </p>
                   <div className="flex flex-wrap gap-3">
                     {component.analogs.map((analog: string) => (
-                      <Link key={analog} href={`/component/${analog}`}
+                      <Link key={analog} href={`/component/${encodeURIComponent(analog)}`}
                         className="px-4 py-2 bg-section-alt border border-[#cbcbcb] rounded-lg text-primary hover:bg-section-alt transition-colors font-semibold">
                         {analog}
                       </Link>

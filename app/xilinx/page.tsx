@@ -1,5 +1,6 @@
 import { Metadata } from 'next';
 import Link from 'next/link';
+import { hasSku } from '@/lib/catalog-presence';
 import AiSearchBlock from '@/components/seo/AiSearchBlock';
 import InternalLinkGrid from '@/components/seo/InternalLinkGrid';
 import BreadcrumbNav from '@/components/ui/BreadcrumbNav';
@@ -262,9 +263,9 @@ const internalLinks = [
   { label: 'Texas Instruments хаб', href: '/ti', description: 'Авторитетный хаб TI: стабилизаторы, ОУ, АЦП/ЦАП — аналоги и кросс-референсы', weight: 10, type: 'hub' as const, intentMatch: 0.5, conversionProbability: 0.5, entityOverlap: 0.3 },
   { label: 'FPGA / ПЛИС — хаб', href: '/fpga', description: 'Обзор всех ПЛИС: Xilinx, Intel, Lattice, Gowin, Efinix', weight: 10, type: 'brand' as const, intentMatch: 0.8, conversionProbability: 0.5, entityOverlap: 0.7 },
   { label: 'Xilinx — бренд', href: '/xilinx', description: 'Каталог продукции Xilinx, все семейства ПЛИС', weight: 10, type: 'brand' as const, intentMatch: 0.8, conversionProbability: 0.5, entityOverlap: 0.7 },
-  { label: 'Artix-7 → Gowin GW2A', href: '/analog/XC7A35T-1FTG256C', description: 'Замена Artix-7 на Gowin GW1N/GW2A и Lattice ECP5', weight: 9, type: 'analog' as const, intentMatch: 1.0, conversionProbability: 0.7, entityOverlap: 0.8 },
-  { label: 'Kintex-7 → Gowin/Lattice', href: '/analog/XC7K70T-1FBG484C', description: 'Замена Kintex-7 на ПЛИС с трансиверами', weight: 9, type: 'analog' as const, intentMatch: 1.0, conversionProbability: 0.7, entityOverlap: 0.8 },
-  { label: 'Spartan-6 → Gowin GW1N', href: '/analog/XC6SLX9-2TQG144C', description: 'Замена EOL Spartan-6 на Gowin GW1N и Lattice iCE40', weight: 9, type: 'analog' as const, intentMatch: 1.0, conversionProbability: 0.7, entityOverlap: 0.8 },
+  { label: 'Artix-7 → Gowin GW2A', href: '/catalog/fpga', description: 'Замена Artix-7 на Gowin GW1N/GW2A и Lattice ECP5', weight: 9, type: 'analog' as const, intentMatch: 1.0, conversionProbability: 0.7, entityOverlap: 0.8 },
+  { label: 'Kintex-7 → Gowin/Lattice', href: '/catalog/fpga', description: 'Замена Kintex-7 на ПЛИС с трансиверами', weight: 9, type: 'analog' as const, intentMatch: 1.0, conversionProbability: 0.7, entityOverlap: 0.8 },
+  { label: 'Spartan-6 → Gowin GW1N', href: '/catalog/fpga', description: 'Замена EOL Spartan-6 на Gowin GW1N и Lattice iCE40', weight: 9, type: 'analog' as const, intentMatch: 1.0, conversionProbability: 0.7, entityOverlap: 0.8 },
   { label: 'Gowin Semiconductor', href: '/brands', description: 'ПЛИС Gowin: GW1N, GW2A, Arora — аналоги Xilinx', weight: 8, type: 'brand' as const, intentMatch: 0.8, conversionProbability: 0.5, entityOverlap: 0.7 },
   { label: 'Lattice Semiconductor', href: '/lattice', description: 'ПЛИС Lattice: ECP5, iCE40 — доступны без санкций', weight: 8, type: 'brand' as const, intentMatch: 0.8, conversionProbability: 0.5, entityOverlap: 0.7 },
   { label: 'Подбор аналогов', href: '/analogs', description: 'Кросс-референсы для всех санкционных компонентов', weight: 9, type: 'analog' as const, intentMatch: 1.0, conversionProbability: 0.7, entityOverlap: 0.8 },
@@ -468,13 +469,22 @@ export default function XilinxPage() {
                       {/* Key parts */}
                       <div className="flex flex-wrap gap-1.5 mb-4">
                         {line.keyParts.map((part) => (
-                          <Link
-                            key={part}
-                            href={`/component/${encodeURIComponent(part)}`}
-                            className="text-xs font-mono px-2 py-1 bg-primary/8 text-primary rounded border border-primary/15 hover:bg-primary/15 transition-colors"
-                          >
-                            {part}
-                          </Link>
+                          hasSku(part) ? (
+                            <Link
+                              key={part}
+                              href={`/component/${encodeURIComponent(part)}`}
+                              className="text-xs font-mono px-2 py-1 bg-primary/8 text-primary rounded border border-primary/15 hover:bg-primary/15 transition-colors"
+                            >
+                              {part}
+                            </Link>
+                          ) : (
+                            <span
+                              key={part}
+                              className="text-xs font-mono px-2 py-1 bg-[#f0f4ee] text-[#666] rounded border border-[#e8e8e8]"
+                            >
+                              {part}
+                            </span>
+                          )
                         ))}
                       </div>
                     </div>

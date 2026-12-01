@@ -164,7 +164,7 @@ async function collectProductUrls(): Promise<string[]> {
     if (p.sku) {
       // НЕ используем encodeURIComponent — /component/[...sku] catch-all
       // принимает raw SKU (с / в составе) как один path segment
-      urls.push(`${BASE_URL}/component/${p.sku}`);
+      urls.push(`${BASE_URL}/component/${encodeURIComponent(p.sku)}`);
     }
   }
 

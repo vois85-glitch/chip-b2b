@@ -3,6 +3,7 @@ import { seoPages } from '@/lib/seo-pages-data';
 import { supabase } from '@/lib/supabase';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
+import { brandHrefByName } from '@/lib/catalog-presence';
 import ComponentSearch from '@/components/sections/ComponentSearch';
 import BreadcrumbNav from '@/components/ui/BreadcrumbNav';
 
@@ -224,7 +225,7 @@ export default async function SlugPage({ params }: Props) {
  name: comp.sku,
  description: comp.description || comp.name,
  brand: { '@type': 'Brand', name: comp.brand },
- url: `${BASE_URL}/component/${comp.sku}`,
+ url: `${BASE_URL}/component/${encodeURIComponent(comp.sku)}`,
  offers: {
  '@type': 'Offer',
  priceCurrency: 'RUB',
@@ -313,7 +314,7 @@ export default async function SlugPage({ params }: Props) {
  <tr key={comp.sku} className="border-b border-[#e8e8e8] hover:bg-[#eaf0e8] transition-colors">
  <td className="py-3 px-4">
  <Link
- href={`/component/${comp.sku}`}
+ href={`/component/${encodeURIComponent(comp.sku)}`}
  className="text-primary hover:text-primary-dark font-mono font-medium transition-colors"
  >
  {comp.sku}
@@ -323,7 +324,7 @@ export default async function SlugPage({ params }: Props) {
  {comp.name}
  </td>
  <td className="py-3 px-4">
- <Link href={`/${comp.brand.toLowerCase().replace(/[^a-z0-9а-яё]+/gi, '-').replace(/^-|-$/g, '')}`} className="text-[#666] hover:text-primary transition-colors">
+ <Link href={brandHrefByName(comp.brand)} className="text-[#666] hover:text-primary transition-colors">
  {comp.brand}
  </Link>
  </td>

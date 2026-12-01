@@ -120,7 +120,7 @@ export default function TrendingComponents() {
                 >
                   <div className="flex items-start justify-between mb-3">
                     <div>
-                      <Link prefetch={false} href={`/component/${item.sku.toLowerCase()}`} className="font-mono font-bold text-[#121212] group-hover:text-[#02a391] transition-colors text-sm">
+                      <Link prefetch={false} href={`/component/${encodeURIComponent(item.sku.toLowerCase())}`} className="font-mono font-bold text-[#121212] group-hover:text-[#02a391] transition-colors text-sm">
                         {item.sku}
                       </Link>
                       <div className="text-[10px] text-[#757575] mt-0.5">{item.brand} · {item.category}</div>
@@ -168,7 +168,7 @@ export default function TrendingComponents() {
                         .map(related => (
                           <Link
                             key={related.sku}
-                            href={`/component/${related.sku.toLowerCase()}`}
+                            href={`/component/${encodeURIComponent(related.sku.toLowerCase())}`}
                             className="text-[9px] px-1.5 py-0.5 bg-white border border-[#e8e8e8] rounded text-[#555] hover:text-[#02a391] hover:border-[#02a391]/30 transition-colors font-mono"
                           >
                             {related.sku.length > 12 ? related.sku.substring(0, 12) + '…' : related.sku}

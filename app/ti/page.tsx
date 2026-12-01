@@ -1,5 +1,6 @@
 import { Metadata } from 'next';
 import Link from 'next/link';
+import { hasSku } from '@/lib/catalog-presence';
 import AiSearchBlock from '@/components/seo/AiSearchBlock';
 import InternalLinkGrid from '@/components/seo/InternalLinkGrid';
 import BreadcrumbNav from '@/components/ui/BreadcrumbNav';
@@ -252,10 +253,10 @@ const internalLinks = [
   { label: 'FPGA / ПЛИС хаб', href: '/fpga-hub', description: 'Авторитетный хаб по ПЛИС: Xilinx, Intel, Gowin, Lattice — аналоги и замена', weight: 10, type: 'hub' as const, intentMatch: 0.5, conversionProbability: 0.5, entityOverlap: 0.3 },
   { label: 'Xilinx хаб', href: '/xilinx', description: 'Авторитетный хаб Xilinx: Artix-7, Kintex-7, Zynq — аналоги и миграция', weight: 10, type: 'hub' as const, intentMatch: 0.5, conversionProbability: 0.5, entityOverlap: 0.3 },
   { label: 'Texas Instruments — бренд', href: '/texas-instruments', description: 'Каталог продукции TI, семейства TPS, LM, OPA, MSP430', weight: 10, type: 'brand' as const, intentMatch: 0.8, conversionProbability: 0.5, entityOverlap: 0.7 },
-  { label: 'TPS5430 → MP1584', href: '/analog/TPS5430DDAR', description: 'Замена DC-DC стабилизатора TPS5430 на Monolithic Power MP1584', weight: 9, type: 'analog' as const, intentMatch: 1.0, conversionProbability: 0.7, entityOverlap: 0.8 },
-  { label: 'LM2596 → XL2596', href: '/analog/LM2596S-5.0', description: 'Pin-to-pin замена Simple Switcher LM2596 на XLSEMI XL2596', weight: 9, type: 'analog' as const, intentMatch: 1.0, conversionProbability: 0.7, entityOverlap: 0.8 },
-  { label: 'LM358 → TS358 / MCP6002', href: '/analog/LM358DR', description: 'Аналоги двойного ОУ LM358 от STMicroelectronics и Microchip', weight: 9, type: 'analog' as const, intentMatch: 1.0, conversionProbability: 0.7, entityOverlap: 0.8 },
-  { label: 'AMS1117 → RT9193', href: '/analog/AMS1117-3.3', description: 'Замена LDO AMS1117 на Richtek RT9193, Torex XC6206', weight: 8, type: 'analog' as const, intentMatch: 1.0, conversionProbability: 0.7, entityOverlap: 0.8 },
+  { label: 'TPS5430 → MP1584', href: '/catalog/impulsnye-stabilizatory-dc-dc', description: 'Замена DC-DC стабилизатора TPS5430 на Monolithic Power MP1584', weight: 9, type: 'analog' as const, intentMatch: 1.0, conversionProbability: 0.7, entityOverlap: 0.8 },
+  { label: 'LM2596 → XL2596', href: '/catalog/impulsnye-stabilizatory-dc-dc', description: 'Pin-to-pin замена Simple Switcher LM2596 на XLSEMI XL2596', weight: 9, type: 'analog' as const, intentMatch: 1.0, conversionProbability: 0.7, entityOverlap: 0.8 },
+  { label: 'LM358 → TS358 / MCP6002', href: '/catalog/operatsionnye-usiliteli', description: 'Аналоги двойного ОУ LM358 от STMicroelectronics и Microchip', weight: 9, type: 'analog' as const, intentMatch: 1.0, conversionProbability: 0.7, entityOverlap: 0.8 },
+  { label: 'AMS1117 → RT9193', href: '/catalog/lineynye-stabilizatory-ldo', description: 'Замена LDO AMS1117 на Richtek RT9193, Torex XC6206', weight: 8, type: 'analog' as const, intentMatch: 1.0, conversionProbability: 0.7, entityOverlap: 0.8 },
   { label: 'Стабилизаторы напряжения', href: '/stabilizatory', description: 'DC-DC и LDO стабилизаторы всех брендов: подбор и аналоги', weight: 9, type: 'category' as const, intentMatch: 0.9, conversionProbability: 0.6, entityOverlap: 0.9 },
   { label: 'Операционные усилители', href: '/operatsionnye-usiliteli', description: 'Каталог ОУ: LM358, TL072, OPA2134 и аналоги', weight: 8, type: 'category' as const, intentMatch: 0.9, conversionProbability: 0.6, entityOverlap: 0.9 },
   { label: 'АЦП/ЦАП преобразователи', href: '/adc-dac', description: 'Аналого-цифровые и цифро-аналоговые преобразователи', weight: 8, type: 'category' as const, intentMatch: 0.9, conversionProbability: 0.6, entityOverlap: 0.9 },
@@ -466,13 +467,22 @@ export default function TIPage() {
                   {/* Key parts */}
                   <div className="flex flex-wrap gap-1.5">
                     {cat.parts.map((part) => (
-                      <Link
-                        key={part}
-                        href={`/component/${encodeURIComponent(part)}`}
-                        className="text-xs font-mono px-2 py-1 bg-primary/8 text-primary rounded border border-primary/15 hover:bg-primary/15 transition-colors"
-                      >
-                        {part}
-                      </Link>
+                      hasSku(part) ? (
+                        <Link
+                          key={part}
+                          href={`/component/${encodeURIComponent(part)}`}
+                          className="text-xs font-mono px-2 py-1 bg-primary/8 text-primary rounded border border-primary/15 hover:bg-primary/15 transition-colors"
+                        >
+                          {part}
+                        </Link>
+                      ) : (
+                        <span
+                          key={part}
+                          className="text-xs font-mono px-2 py-1 bg-[#f0f4ee] text-[#666] rounded border border-[#e8e8e8]"
+                        >
+                          {part}
+                        </span>
+                      )
                     ))}
                   </div>
                 </article>

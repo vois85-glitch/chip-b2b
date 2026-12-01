@@ -167,7 +167,7 @@ export default function AiOverviewBlock({
                   {alternatives.map((alt, i) => (
                     <tr key={alt} className="border-b border-[#f0f0f0] hover:bg-[#f8faf7] transition-colors">
                       <td className="py-2 px-3">
-                        <a href={`/component/${alt}`} className="font-mono font-semibold text-[#02a391] hover:underline">{alt}</a>
+                        <a href={`/component/${encodeURIComponent(alt)}`} className="font-mono font-semibold text-[#02a391] hover:underline">{alt}</a>
                       </td>
                       <td className="py-2 px-3 text-[#555]">{compatibilityTypes[Math.min(i, 2)]}</td>
                       <td className="py-2 px-3">

@@ -144,7 +144,7 @@ export default function ProcurementWidget({ category, urgency, recommendations }
             {recommendations.map((rec) => (
               <Link
                 key={rec}
-                href={`/component/${rec}`}
+                href={`/component/${encodeURIComponent(rec)}`}
                 className="text-xs px-2.5 py-1 rounded-full bg-[#f0f4ee] border border-[#d4ddd2] text-[#121212] hover:bg-primary/10 hover:border-primary/30 hover:text-primary transition-colors"
               >
                 {rec}

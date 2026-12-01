@@ -369,12 +369,12 @@ export default async function AnalogPage({ params }: Props) {
                     {mapping.analogs.map((a, i) => (
                       <tr key={i} className="border-b border-[#e8e8e8] hover:bg-[#eaf0e8] transition-colors">
                         <td className="py-3 px-4">
-                          <Link href={`/component/${a.original}`} className="text-primary hover:text-emerald-300 font-mono font-medium transition-colors">
+                          <Link href={`/component/${encodeURIComponent(a.original)}`} className="text-primary hover:text-emerald-300 font-mono font-medium transition-colors">
                             {a.original}
                           </Link>
                         </td>
                         <td className="py-3 px-4">
-                          <Link href={`/component/${a.replacement}`} className="text-primary hover:text-emerald-300 font-mono font-medium transition-colors">
+                          <Link href={`/component/${encodeURIComponent(a.replacement)}`} className="text-primary hover:text-emerald-300 font-mono font-medium transition-colors">
                             {a.replacement}
                           </Link>
                         </td>

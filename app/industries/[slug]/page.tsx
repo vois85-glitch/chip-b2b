@@ -1,5 +1,6 @@
 import { Metadata } from 'next';
 import Link from 'next/link';
+import { brandHrefByName } from '@/lib/catalog-presence';
 import { notFound } from 'next/navigation';
 import BreadcrumbNav from '@/components/ui/BreadcrumbNav';
 
@@ -480,7 +481,7 @@ export default async function IndustryPage({ params }: { params: Promise<{ slug:
               {industry.brands.map((brand, i) => (
                 <Link
                   key={brand}
-                  href={`/brand/${industry.brandSlugs[i]}`}
+                  href={brandHrefByName(industry.brands[i] || industry.brandSlugs[i])}
                   className="group bg-[#f0f4ee] rounded-2xl border border-[#e8e8e8] p-6 hover:border-primary/30 hover:shadow-lg transition-all"
                 >
                   <h3 className="text-lg font-semibold mb-2 text-[#121212] group-hover:text-primary transition-colors">

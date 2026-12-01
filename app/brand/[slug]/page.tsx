@@ -14,6 +14,16 @@ import ProductCard from '@/components/ui/ProductCard';
 
 const BASE_URL = 'https://www.chip-net.ru';
 
+// 2026-12-01: не-ASCII слаги брендов (熙世, Würth, китай) приходят из URL
+// percent-encoded — декодируем перед поиском в БД, иначе страница отдаёт 404.
+function normalizeSlug(raw: string): string {
+  try {
+    return decodeURIComponent(raw);
+  } catch {
+    return raw;
+  }
+}
+
 export const revalidate = 2592000; // ISR 30д: каталог обновляется вместе с data/catalog.db (npm run db:sync)
 // SEO FIX (2026-11-13): убран force-dynamic — конфликтовал с revalidate,
 // отключая ISR и заставляя каждый визит бить Supabase.
@@ -60,7 +70,7 @@ export async function generateStaticParams() {
 // generateMetadata: SEO-теги из brands.seo_title / seo_description
 // ───────────────────────────────────────────────────────────────────────────
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { slug } = await params;
+  const slug = normalizeSlug((await params).slug);
 
   const { data: brand } = await supabase
     .from('brands')
@@ -112,7 +122,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 // плитки категорий бренда с фотографиями, затем компоненты.
 // ───────────────────────────────────────────────────────────────────────────
 export default async function BrandPage({ params, searchParams }: Props) {
-  const { slug } = await params;
+  const slug = normalizeSlug((await params).slug);
   const sp = await searchParams;
   const url = `${BASE_URL}/brand/${slug}`;
   const currentSort = typeof sp.sort === 'string' && VALID_SORTS.has(sp.sort) ? sp.sort : '';

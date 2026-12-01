@@ -1,5 +1,6 @@
 import { Metadata } from 'next';
 import Link from 'next/link';
+import { hasSku, brandHrefByName } from '@/lib/catalog-presence';
 import AiSearchBlock from '@/components/seo/AiSearchBlock';
 import InternalLinkGrid from '@/components/seo/InternalLinkGrid';
 import JsonLd from '@/components/seo/JsonLd';
@@ -324,12 +325,12 @@ const internalLinks: InternalLink[] = [
   { label: 'Xilinx хаб', href: '/xilinx', description: 'Авторитетный хаб Xilinx: Artix-7, Kintex-7, Zynq — аналоги и миграция', weight: 10, type: 'hub', intentMatch: 0.9, conversionProbability: 0.6, entityOverlap: 0.9 },
   { label: 'Texas Instruments хаб', href: '/ti', description: 'Авторитетный хаб TI: стабилизаторы, ОУ, АЦП/ЦАП — аналоги и кросс-референсы', weight: 10, type: 'hub', intentMatch: 0.5, conversionProbability: 0.5, entityOverlap: 0.3 },
   { label: 'FPGA / ПЛИС', href: '/fpga', description: 'Каталог ПЛИС всех производителей: Xilinx, Intel, Lattice, Gowin, Efinix', weight: 10, type: 'category', intentMatch: 0.9, conversionProbability: 0.6, entityOverlap: 0.9 },
-  { label: 'Xilinx хаб', href: '/xilinx-hub', description: 'ПЛИС Xilinx: Artix-7, Kintex-7, Spartan-7, Zynq — аналоги и замена', weight: 9, type: 'category', intentMatch: 0.9, conversionProbability: 0.6, entityOverlap: 0.9 },
+  { label: 'Xilinx хаб', href: '/xilinx', description: 'ПЛИС Xilinx: Artix-7, Kintex-7, Spartan-7, Zynq — аналоги и замена', weight: 9, type: 'category', intentMatch: 0.9, conversionProbability: 0.6, entityOverlap: 0.9 },
   { label: 'Подбор аналогов', href: '/analogs', description: 'Кросс-референсы и подбор аналогов санкционных FPGA и других компонентов', weight: 9, type: 'analog', intentMatch: 1.0, conversionProbability: 0.7, entityOverlap: 0.8 },
   { label: 'Xilinx (AMD)', href: '/brand/xilinx', description: 'Продукция Xilinx: FPGA Artix-7, Kintex-7, Zynq, UltraScale+', weight: 8, type: 'brand', intentMatch: 0.8, conversionProbability: 0.5, entityOverlap: 0.7 },
   { label: 'Lattice Semiconductor', href: '/brand/lattice', description: 'FPGA Lattice: ECP5, iCE40 — доступна без санкций', weight: 8, type: 'brand', intentMatch: 0.8, conversionProbability: 0.5, entityOverlap: 0.7 },
   { label: 'Импорт компонентов', href: '/import-komponentov', description: 'Параллельный импорт электронных компонентов из Азии и Европы', weight: 8, type: 'info', intentMatch: 0.5, conversionProbability: 0.8, entityOverlap: 0.4 },
-  { label: 'Intel/Altera', href: '/brand/altera', description: 'FPGA Intel/Altera: Cyclone, Arria, Stratix — аналоги и замена', weight: 7, type: 'brand', intentMatch: 0.8, conversionProbability: 0.5, entityOverlap: 0.7 },
+  { label: 'Intel/Altera', href: '/altera', description: 'FPGA Intel/Altera: Cyclone, Arria, Stratix — аналоги и замена', weight: 7, type: 'brand', intentMatch: 0.8, conversionProbability: 0.5, entityOverlap: 0.7 },
   { label: 'Снятое с производства', href: '/obsolete', description: 'EOL FPGA: Spartan-6, Cyclone II/III — подбор современных аналогов', weight: 7, type: 'category', intentMatch: 0.9, conversionProbability: 0.6, entityOverlap: 0.9 },
   { label: 'Труднодоступные компоненты', href: '/hard-to-find', description: 'Поиск и поставка дефицитных FPGA и микросхем', weight: 7, type: 'category', intentMatch: 0.9, conversionProbability: 0.6, entityOverlap: 0.9 },
   { label: 'BOM-комплектация', href: '/bom', description: 'Комплектация по спецификации: подбор аналогов FPGA, проверка, поставка', weight: 6, type: 'info', intentMatch: 0.5, conversionProbability: 0.8, entityOverlap: 0.4 },
@@ -757,12 +758,16 @@ export default function FpgaHubPage() {
                             className="px-4 py-3 font-mono font-semibold text-primary whitespace-nowrap align-top"
                             rowSpan={entry.replacements.length}
                           >
-                            <Link
-                              href={`/catalog?search=${encodeURIComponent(entry.original)}`}
-                              className="hover:underline"
-                            >
-                              {entry.original}
-                            </Link>
+                            {hasSku(entry.original) ? (
+                              <Link
+                                href={`/component/${encodeURIComponent(entry.original)}`}
+                                className="hover:underline"
+                              >
+                                {entry.original}
+                              </Link>
+                            ) : (
+                              <span>{entry.original}</span>
+                            )}
                           </td>
                         )}
                         {ai === 0 && (
@@ -774,16 +779,20 @@ export default function FpgaHubPage() {
                           </td>
                         )}
                         <td className="px-4 py-3 font-mono text-[#121212]">
-                          <Link
-                            href={`/catalog?search=${encodeURIComponent(alt.sku)}`}
-                            className="hover:text-primary hover:underline transition-colors"
-                          >
-                            {alt.sku}
-                          </Link>
+                          {hasSku(alt.sku) ? (
+                            <Link
+                              href={`/component/${encodeURIComponent(alt.sku)}`}
+                              className="hover:text-primary hover:underline transition-colors"
+                            >
+                              {alt.sku}
+                            </Link>
+                          ) : (
+                            <span>{alt.sku}</span>
+                          )}
                         </td>
                         <td className="px-4 py-3 text-[#555]">
                           <Link
-                            href={`/brand/${alt.brand.toLowerCase().replace(/\s+/g, '-')}`}
+                            href={brandHrefByName(alt.brand)}
                             className="hover:text-primary transition-colors"
                           >
                             {alt.brand}

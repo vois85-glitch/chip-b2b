@@ -50,11 +50,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
  title,
  description,
  robots: { index: false, follow: true },
- alternates: { canonical: `${BASE_URL}/component/${sku}` },
+ alternates: { canonical: `${BASE_URL}/component/${encodeURIComponent(sku)}` },
  openGraph: {
  title,
  description,
- url: `${BASE_URL}/component/${sku}`,
+ url: `${BASE_URL}/component/${encodeURIComponent(sku)}`,
  type: 'website',
  locale: 'ru_RU',
  siteName: 'ChipNet',
@@ -215,7 +215,7 @@ export default async function DatasheetPage({ params }: Props) {
  </p>
  <div className="flex flex-wrap gap-3">
  {component.analogs.map((analog: string) => (
- <Link key={analog} href={`/component/${analog}`}
+ <Link key={analog} href={`/component/${encodeURIComponent(analog)}`}
  className="px-4 py-2 bg-section-alt border border-[#d4ddd2] rounded-lg text-primary hover:bg-[#dee9e1] transition-colors font-semibold">
  {analog}
  </Link>

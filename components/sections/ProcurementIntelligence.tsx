@@ -249,7 +249,7 @@ export default function ProcurementIntelligence() {
                   <tr key={ca.alternative} className="border-b border-[#f0f0f0] hover:bg-[#f8faf7] transition-colors">
                     <td className="py-3 px-5 font-mono font-semibold text-[#121212]">{ca.original}</td>
                     <td className="py-3 px-5">
-                      <a href={`/component/${ca.alternative.toLowerCase()}`} className="text-[#02a391] hover:underline font-mono">{ca.alternative}</a>
+                      <a href={`/component/${encodeURIComponent(ca.alternative.toLowerCase())}`} className="text-[#02a391] hover:underline font-mono">{ca.alternative}</a>
                     </td>
                     <td className="py-3 px-5 text-[#555]">{ca.brand}</td>
                     <td className="py-3 px-5">

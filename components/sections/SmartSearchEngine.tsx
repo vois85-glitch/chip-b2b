@@ -210,7 +210,7 @@ export default function SmartSearchEngine() {
                     {group.also.map(sku => (
                       <a
                         key={sku}
-                        href={`/component/${sku}`}
+                        href={`/component/${encodeURIComponent(sku)}`}
                         className="px-2 py-1 bg-[#02a391]/5 border border-[#02a391]/15 rounded text-[10px] font-mono text-[#02a391] hover:bg-[#02a391]/10 transition-colors"
                       >
                         {sku}
@@ -234,7 +234,7 @@ export default function SmartSearchEngine() {
               {popularSearches.map(sku => (
                 <a
                   key={sku}
-                  href={`/component/${sku}`}
+                  href={`/component/${encodeURIComponent(sku)}`}
                   className="px-3 py-1.5 bg-white border border-[#e8e8e8] rounded-lg text-xs font-mono font-semibold text-[#333] hover:border-[#02a391]/30 hover:text-[#02a391] transition-all"
                 >
                   {sku}

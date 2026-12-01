@@ -1,5 +1,6 @@
 import { Metadata } from 'next';
 import Link from 'next/link';
+import { brandHrefByName } from '@/lib/catalog-presence';
 import BreadcrumbNav from '@/components/ui/BreadcrumbNav';
 
 const BASE_URL = 'https://www.chip-net.ru';
@@ -219,11 +220,10 @@ export default function IndustriesPage() {
  <p className="text-xs font-medium text-[#757575] mb-2 uppercase tracking-wider">Ключевые производители</p>
  <div className="flex flex-wrap gap-1.5">
  {industry.brands.map((brand) => {
- const brandSlug = brand.toLowerCase().replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '');
  return (
  <Link
  key={brand}
- href={`/brand/${brandSlug}`}
+ href={brandHrefByName(brand)}
  className="px-2 py-0.5 bg-white border border-[#e8e8e8] text-[#666] text-xs rounded-md hover:text-primary hover:border-primary/30 transition-colors"
  >
  {brand}

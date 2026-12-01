@@ -32,14 +32,14 @@ export default function ComponentTable({ components }: { components: Component[]
             <tr key={comp.sku} className="border-b border-[#e8e8e8] hover:bg-[#eaf0e8] transition-colors">
               <td className="py-3 px-4">
                 <Link prefetch={false}
-                  href={`/component/${comp.sku}`}
+                  href={`/component/${encodeURIComponent(comp.sku)}`}
                   className="text-primary hover:text-primary-dark font-mono font-medium transition-colors"
                 >
                   {comp.sku}
                 </Link>
               </td>
               <td className="py-3 px-4 text-[#333] max-w-xs truncate">
-                <Link prefetch={false} href={`/component/${comp.sku}`} className="hover:text-primary transition-colors">
+                <Link prefetch={false} href={`/component/${encodeURIComponent(comp.sku)}`} className="hover:text-primary transition-colors">
                   {cleanComponentText(comp.name)}
                 </Link>
               </td>

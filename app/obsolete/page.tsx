@@ -1,5 +1,6 @@
 import { Metadata } from 'next';
 import Link from 'next/link';
+import { hasSku } from '@/lib/catalog-presence';
 import ComponentSearch from '@/components/sections/ComponentSearch';
 import BreadcrumbNav from '@/components/ui/BreadcrumbNav';
 
@@ -175,12 +176,16 @@ export default function ObsoletePage() {
  {eolComponents.map((comp) => (
  <tr key={comp.sku} className="border-b border-[#e8e8e8] hover:bg-[#eaf0e8] transition-colors">
  <td className="py-3 px-4">
+ {hasSku(comp.sku) ? (
  <Link
- href={`/component/${comp.sku}`}
+ href={`/component/${encodeURIComponent(comp.sku)}`}
  className="text-primary hover:text-emerald-300 font-mono font-medium transition-colors"
  >
  {comp.sku}
  </Link>
+ ) : (
+ <span className="font-mono font-medium text-[#555]">{comp.sku}</span>
+ )}
  </td>
  <td className="py-3 px-4 text-[#333] max-w-xs truncate">{comp.name}</td>
  <td className="py-3 px-4 text-[#666]">{comp.brand}</td>

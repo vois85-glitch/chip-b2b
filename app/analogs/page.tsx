@@ -1,5 +1,6 @@
 import { Metadata } from 'next';
 import Link from 'next/link';
+import { brandHrefByName } from '@/lib/catalog-presence';
 import ComponentSearch from '@/components/sections/ComponentSearch';
 import BreadcrumbNav from '@/components/ui/BreadcrumbNav';
 
@@ -274,14 +275,14 @@ export default function AnalogsPage() {
  className="py-3 px-4 text-[#666]"
  rowSpan={group.analogs.length}
  >
- <Link href={`/brand/${group.analogs[0].slug}`} className="hover:text-primary transition-colors">
+ <Link href={brandHrefByName(group.analogs[0].slug)} className="hover:text-primary transition-colors">
  {group.originalBrand}
  </Link>
  </td>
  )}
  <td className="py-3 px-4 font-mono">{analog.name}</td>
  <td className="py-3 px-4">
- <Link href={`/brand/${analog.slug}`} className="text-primary hover:text-emerald-300 transition-colors">
+ <Link href={brandHrefByName(analog.slug)} className="text-primary hover:text-emerald-300 transition-colors">
  {analog.brand}
  </Link>
  </td>
