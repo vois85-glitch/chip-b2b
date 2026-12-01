@@ -16,8 +16,6 @@ import { getRelatedBlogPosts } from '@/lib/blog-links';
 const BASE_URL = 'https://www.chip-net.ru';
 
 export const revalidate = 2592000; // ISR 30д: каталог обновляется вместе с data/catalog.db (npm run db:sync)
-// ВРЕМЕННО (диагностика 500 на Vercel для не-ASCII SKU): отключаем ISR-кэш.
-export const dynamic = 'force-dynamic';
 
 type Component = {
   sku: string;
@@ -36,6 +34,7 @@ type Props = {
 // 2026-12-01: не-ASCII артикулы (китайские/кириллические) на Vercel приходят
 // то закодированными, то уже декодированными. decodeURIComponent на «битой»
 // последовательности бросает URIError → HTTP 500. Декодируем безопасно.
+
 function safeDecodeSku(raw: string): string {
   try {
     return decodeURIComponent(raw);
@@ -53,7 +52,6 @@ export async function generateStaticParams() {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const resolvedParams = await params;
   const sku = safeDecodeSku(resolvedParams.sku.join('/'));
-
   const { data: component } = await supabase
     .from('components')
     .select('*')
@@ -155,7 +153,6 @@ function loadCachedSpecs(sku: string): any[] | null {
 export default async function ComponentPage({ params }: Props) {
   const resolvedParams = await params;
   const sku = safeDecodeSku(resolvedParams.sku.join('/'));
-
   const { data: component } = await supabase
     .from('components')
     .select('*')

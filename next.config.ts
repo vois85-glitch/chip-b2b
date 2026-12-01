@@ -14,6 +14,7 @@ const nextConfig: NextConfig = {
   // квадратных скобок в маршруте /[slug] для picomatch.
   outputFileTracingIncludes: {
     '/component/**': ['./data/catalog.db'],        // карточки товаров
+    '/component-alias/**': ['./data/catalog.db'],  // не-ASCII SKU (Vercel ISR workaround)
     '/datasheet/**': ['./data/catalog.db'],         // даташиты
     '/analog/**': ['./data/catalog.db'],            // страницы аналогов
     '/catalog/**': ['./data/catalog.db'],            // каталог + пагинация + layout
