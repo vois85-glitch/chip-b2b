@@ -1,0 +1,29 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "headers": [
+    {
+      "source": "/component/(.*)",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, s-maxage=2592000, stale-while-revalidate=86400" }
+      ]
+    },
+    {
+      "source": "/component-alias/(.*)",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, s-maxage=2592000, stale-while-revalidate=86400" }
+      ]
+    },
+    {
+      "source": "/datasheet/(.*)",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, s-maxage=2592000, stale-while-revalidate=86400" }
+      ]
+    },
+    {
+      "source": "/analog/(.*)",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, s-maxage=2592000, stale-while-revalidate=86400" }
+      ]
+    }
+  ]
+}
