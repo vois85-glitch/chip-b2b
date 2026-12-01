@@ -336,7 +336,12 @@ export async function middleware(request: NextRequest) {
     return NextResponse.next();
   }
 
-  const inputSku = decodeURIComponent(componentMatch[1]);
+  let inputSku = componentMatch[1];
+  try {
+    inputSku = decodeURIComponent(componentMatch[1]);
+  } catch {
+    // некорректная percent-последовательность — используем как есть
+  }
   if (inputSku.length > 100) {
     return NextResponse.next();
   }

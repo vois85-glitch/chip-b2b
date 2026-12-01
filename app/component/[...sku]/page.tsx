@@ -31,6 +31,17 @@ type Props = {
   params: Promise<{ sku: string[] }>;
 };
 
+// 2026-12-01: не-ASCII артикулы (китайские/кириллические) на Vercel приходят
+// то закодированными, то уже декодированными. decodeURIComponent на «битой»
+// последовательности бросает URIError → HTTP 500. Декодируем безопасно.
+function safeDecodeSku(raw: string): string {
+  try {
+    return decodeURIComponent(raw);
+  } catch {
+    return raw;
+  }
+}
+
 export async function generateStaticParams() {
   // ISR: возвращаем пустой массив, чтобы страницы генерировались по запросу
   // и кэшировались с revalidate=3600. Предрендер всех SKU вызовет OOM на 2GB RAM.
@@ -39,7 +50,7 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const resolvedParams = await params;
-  const sku = decodeURIComponent(resolvedParams.sku.join('/'));
+  const sku = safeDecodeSku(resolvedParams.sku.join('/'));
 
   const { data: component } = await supabase
     .from('components')
@@ -141,7 +152,7 @@ function loadCachedSpecs(sku: string): any[] | null {
 
 export default async function ComponentPage({ params }: Props) {
   const resolvedParams = await params;
-  const sku = decodeURIComponent(resolvedParams.sku.join('/'));
+  const sku = safeDecodeSku(resolvedParams.sku.join('/'));
 
   const { data: component } = await supabase
     .from('components')
