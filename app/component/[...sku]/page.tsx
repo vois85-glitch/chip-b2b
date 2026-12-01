@@ -15,7 +15,11 @@ import { getRelatedBlogPosts } from '@/lib/blog-links';
 
 const BASE_URL = 'https://www.chip-net.ru';
 
-export const revalidate = 2592000; // ISR 30д: каталог обновляется вместе с data/catalog.db (npm run db:sync)
+// 2026-12-01 (Vercel Hobby, ISR Writes 241k/200k): ISR на 52 923 карточках
+// — главный источник записи инкрементального кэша. Переводим на динамический
+// рендер; кэширование делает CDN по заголовку из headers() в next.config.ts
+// (Cache-Control: public, s-maxage=2592000, stale-while-revalidate=86400).
+export const dynamic = 'force-dynamic';
 
 type Component = {
   sku: string;
@@ -41,12 +45,6 @@ function safeDecodeSku(raw: string): string {
   } catch {
     return raw;
   }
-}
-
-export async function generateStaticParams() {
-  // ISR: возвращаем пустой массив, чтобы страницы генерировались по запросу
-  // и кэшировались с revalidate=3600. Предрендер всех SKU вызовет OOM на 2GB RAM.
-  return [];
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {

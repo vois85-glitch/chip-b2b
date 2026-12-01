@@ -29,7 +29,9 @@ import { getRelatedBlogPosts } from '@/lib/blog-links';
 
 const BASE_URL = 'https://www.chip-net.ru';
 
-export const revalidate = 2592000; // ISR 30д: каталог обновляется вместе с data/catalog.db (npm run db:sync)
+// 2026-12-01: ~5 000 analog-страниц из sitemap генерировались по запросу и
+// писали ISR-кэш. Переводим на динамический рендер + CDN-кэш (headers()).
+export const dynamic = 'force-dynamic';
 
 type Component = {
   sku: string;
@@ -102,10 +104,6 @@ const analogMappings: Record<string, {
     ],
   },
 };
-
-export async function generateStaticParams() {
-  return Object.keys(analogMappings).map((original) => ({ original }));
-}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Динамические SKU-страницы: данные из БД

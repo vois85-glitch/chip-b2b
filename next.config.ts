@@ -547,6 +547,33 @@ const nextConfig: NextConfig = {
 
   async headers() {
     return [
+      // ── 2026-12-01: массовые маршруты (карточки, даташиты, аналоги) больше
+      // не используют ISR (0 ISR Writes) — кэширование выполняет CDN Vercel
+      // по s-maxage + stale-while-revalidate. 30 дней + 1 день стагнации.
+      {
+        source: '/component/:path*',
+        headers: [
+          { key: 'Cache-Control', value: 'public, s-maxage=2592000, stale-while-revalidate=86400' },
+        ],
+      },
+      {
+        source: '/component-alias/:path*',
+        headers: [
+          { key: 'Cache-Control', value: 'public, s-maxage=2592000, stale-while-revalidate=86400' },
+        ],
+      },
+      {
+        source: '/datasheet/:path*',
+        headers: [
+          { key: 'Cache-Control', value: 'public, s-maxage=2592000, stale-while-revalidate=86400' },
+        ],
+      },
+      {
+        source: '/analog/:path*',
+        headers: [
+          { key: 'Cache-Control', value: 'public, s-maxage=2592000, stale-while-revalidate=86400' },
+        ],
+      },
       {
         source: "/(.*)",
         headers: [

@@ -5,7 +5,6 @@
   "scripts": {
     "dev": "next dev",
     "db:unpack": "node scripts/unpack-catalog.mjs",
-    "db:sync": "node scripts/sync-neon-to-sqlite.mjs",
     "build": "node scripts/unpack-catalog.mjs && next build",
     "start": "next start -H 127.0.0.1",
     "lint": "eslint"

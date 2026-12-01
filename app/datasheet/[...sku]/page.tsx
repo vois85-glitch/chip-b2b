@@ -6,7 +6,9 @@ import BreadcrumbNav from '@/components/ui/BreadcrumbNav';
 
 const BASE_URL = 'https://www.chip-net.ru';
 
-export const revalidate = 2592000; // ISR 30д: каталог обновляется вместе с data/catalog.db (npm run db:sync)
+// 2026-12-01: ISR → динамический рендер (0 ISR Writes); кэширует CDN
+// (Cache-Control из headers() в next.config.ts).
+export const dynamic = 'force-dynamic';
 
 type Component = {
  sku: string;
@@ -21,12 +23,6 @@ type Component = {
 type Props = {
  params: Promise<{ sku: string[] }>;
 };
-
-export async function generateStaticParams() {
- // ISR: возвращаем пустой массив, чтобы страницы генерировались по запросу
- // и кэшировались с revalidate=3600. Предрендер всех SKU вызовет OOM на 2GB RAM.
- return [];
-}
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
  const resolvedParams = await params;
