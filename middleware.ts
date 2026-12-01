@@ -340,14 +340,16 @@ export async function middleware(request: NextRequest) {
   // Vercel ISR не кэширует пути с не-ASCII-символами и отдаёт HTTP 500.
   // Переписываем запрос на ASCII-маршрут /component-alias/<base64url>,
   // который рендерит ту же карточку динамически (force-dynamic).
-  if (componentMatch[1] && /[^\u0000-\u007F]/.test(componentMatch[1])) {
-    let rawSku = componentMatch[1];
-    try {
-      rawSku = decodeURIComponent(componentMatch[1]);
-    } catch {
-      // оставляем как есть
-    }
-    const token = Buffer.from(rawSku, 'utf8').toString('base64url');
+  // ВАЖНО: pathname приходит percent-encoded (E0510%20%E7%BA%A2%E8%89%B2),
+  // поэтому не-ASCII проверяем ПОСЛЕ декодирования.
+  let decodedSku = componentMatch[1];
+  try {
+    decodedSku = decodeURIComponent(componentMatch[1]);
+  } catch {
+    // оставляем как есть
+  }
+  if (/[^\u0000-\u007F]/.test(decodedSku)) {
+    const token = Buffer.from(decodedSku, 'utf8').toString('base64url');
     const rewriteUrl = request.nextUrl.clone();
     rewriteUrl.pathname = `/component-alias/${token}`;
     return NextResponse.rewrite(rewriteUrl);
