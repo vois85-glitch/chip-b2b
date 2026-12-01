@@ -196,7 +196,18 @@ async function resolveBrandSlug(input: string): Promise<string | null> {
   }
 }
 
-export async function middleware(request: NextRequest) {
+// ─────────────────────────────────────────────────────────────────────────
+// CDN-кэш массовых маршрутов (2026-12-01, 0 ISR Writes).
+// Карточки/даташиты/аналоги рендерятся динамически (force-dynamic), и Next.js
+// помечает ответ `private, no-cache` — CDN Vercel его не кэширует. Заголовок,
+// выставленный в middleware, попадает в итоговый ответ и включает edge-кэш.
+// Внимание: next.config.ts headers() на Vercel игнорируется для динамических
+// маршрутов (runtime перезаписывает Cache-Control) — поэтому ставим здесь.
+// ─────────────────────────────────────────────────────────────────────────
+const CDN_CACHE_CONTROL = 'public, s-maxage=2592000, stale-while-revalidate=86400';
+const CDN_CACHED_ROUTES = /^\/(component|component-alias|datasheet|analog)\//;
+
+async function middlewareInner(request: NextRequest): Promise<NextResponse> {
   // ─────────────────────────────────────────────────────────────────────────
   // ✅ HTTP 301 REDIRECT: /catalog?category=<X> → /catalog/<parent>/<child>
   // Старые URL с query-параметрами → новые ЧПУ. true 301 (не 308).
@@ -375,7 +386,24 @@ export async function middleware(request: NextRequest) {
   return NextResponse.next();
 }
 
+export async function middleware(request: NextRequest): Promise<NextResponse> {
+  const response = await middlewareInner(request);
+  if (CDN_CACHED_ROUTES.test(request.nextUrl.pathname)) {
+    response.headers.set('Cache-Control', CDN_CACHE_CONTROL);
+  }
+  return response;
+}
+
 export const config = {
-  // Run middleware on /component/* and /admin/*
-  matcher: ['/component/:sku*', '/admin/:path*', '/catalog', '/brand'],
+  // Run middleware on /component/*, /datasheet/*, /analog/* (CDN Cache-Control),
+  // /component-alias/* и /admin/*
+  matcher: [
+    '/component/:sku*',
+    '/component-alias/:token*',
+    '/datasheet/:sku*',
+    '/analog/:original*',
+    '/admin/:path*',
+    '/catalog',
+    '/brand',
+  ],
 };
