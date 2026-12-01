@@ -215,6 +215,27 @@ export async function GET(req: NextRequest) {
     }
   }
 
+  // STAGE 2b: semantic search by category/description.
+  // FIX 2026-12-01: «FPGA», «стабилизаторы» и другие слова встречаются только
+  // в category («ПЛИС (FPGA)») и description («ПЛИС (FPGA) XC7A35T…»),
+  // но не в sku/name (=парт-номера) — поиск «FPGA» возвращал 0 при 2174
+  // товарах. Запускаем только если по sku/name ничего не нашлось.
+  if (partialResults.length === 0) {
+    const eq = effectiveQuery.trim();
+    if (eq.length >= 2) {
+      const { data: semanticMatches } = await supabase
+        .from('components')
+        .select('sku, name, brand, category, status, analogs')
+        .or(
+          `category.ilike.%${eq}%,` +
+            `description.ilike.%${eq}%,` +
+            `brand.ilike.%${eq}%`
+        )
+        .limit(limit);
+      partialResults = semanticMatches || [];
+    }
+  }
+
   if (partialResults.length > 0) {
     return NextResponse.json<SearchResponse>({
       query: q,

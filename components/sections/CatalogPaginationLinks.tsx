@@ -1,33 +1,51 @@
 // components/sections/CatalogPaginationLinks.tsx
 // Server Component — adds crawlable pagination links from homepage to /catalog/page/N
-// This boosts internal linking depth and exposes all 200 paginated catalog pages to crawlers.
+// This boosts internal linking depth and exposes all paginated catalog pages to crawlers.
+//
+// FIX 2026-12-01: количество страниц берётся из БД (раньше — хардкод 200,
+// при 52 923 товарах это 530 страниц: товары 20 001–52 923 были недостижимы).
+// Синхронизировано с app/catalog/page/[page]/page.tsx (PAGE_SIZE = 100, MAX_PAGES = 600).
+//
+// Примечание: компонент сейчас никуда не импортируется, но поддерживается
+// в актуальном состоянии на случай повторного включения на главную.
 
 import Link from 'next/link';
+import { supabaseAdmin } from '@/lib/supabase-admin';
 
 const BASE_URL = 'https://www.chip-net.ru';
-const MAX_LINKS = 200; // matches MAX_PAGES in [page]/page.tsx
+const PAGE_SIZE = 100; // синхронизировано с app/catalog/page/[page]/page.tsx
 
 // Generate a sparse but comprehensive set of pagination links:
-// 1, 2, 3, 4, 5, 10, 20, 30, ..., 100, 110, 120, ..., 200
-function getPageNumbers(): number[] {
+// 1, 2, 3, 4, 5, 10, 20, 30, ..., 100, 110, 120, ..., last
+function getPageNumbers(lastPage: number): number[] {
+  if (lastPage < 1) return [1];
   const pages: Set<number> = new Set([1, 2, 3, 4, 5]);
-  // Add every 10th page: 10, 20, 30, ..., 200
-  for (let p = 10; p <= MAX_LINKS; p += 10) {
+  for (let p = 10; p <= lastPage; p += 10) {
     pages.add(p);
   }
-  // Add some final pages
-  pages.add(MAX_LINKS);
+  pages.add(lastPage);
   return Array.from(pages).sort((a, b) => a - b);
 }
 
-export default function CatalogPaginationLinks() {
-  const pages = getPageNumbers();
+export default async function CatalogPaginationLinks() {
+  // Реальное число страниц каталога (52 923 / 100 = 530) — одним COUNT-запросом.
+  let total = 0;
+  try {
+    const { count } = await supabaseAdmin
+      .from('components')
+      .select('*', { count: 'exact', head: true });
+    total = count || 0;
+  } catch (e) {
+    console.error('[CatalogPaginationLinks] count error:', e);
+  }
+  const lastPage = Math.max(1, Math.ceil(total / PAGE_SIZE) || 1);
+  const pages = getPageNumbers(lastPage);
 
   const itemListLd = {
     '@context': 'https://schema.org',
     '@type': 'ItemList',
     name: 'Страницы каталога электронных компонентов ChipNet',
-    numberOfItems: MAX_LINKS,
+    numberOfItems: total,
     itemListElement: pages.map((p, idx) => ({
       '@type': 'ListItem',
       position: idx + 1,
@@ -47,7 +65,10 @@ export default function CatalogPaginationLinks() {
           Каталог электронных компонентов
         </h2>
         <p className="text-center text-[#666] mb-8 max-w-2xl mx-auto">
-          Более 20 000 наименований микросхем, транзисторов, ПЛИС и разъёмов от 70+ мировых производителей.
+          {total > 0
+            ? `${total.toLocaleString('ru-RU')} наименований микросхем, транзисторов, ПЛИС и разъёмов от 70+ мировых производителей.`
+            : 'Более 50 000 наименований микросхем, транзисторов, ПЛИС и разъёмов от 70+ мировых производителей.'}
+          {' '}
           Выберите страницу каталога для просмотра списка компонентов с актуальным наличием.
         </p>
         <div className="flex flex-wrap justify-center gap-2">

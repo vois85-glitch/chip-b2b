@@ -188,7 +188,15 @@ export default async function CategoryPage({ params, searchParams }: Props) {
   }
 
   if (search) {
-    query = query.or(`sku.ilike.%${search}%,name.ilike.%${search}%`);
+    // FIX 2026-12-01: поиск по 5 полям (как в /catalog) — «FPGA» и русские
+    // названия встречаются только в category/description, а не в sku/name.
+    query = query.or(
+      `sku.ilike.%${search}%,` +
+        `name.ilike.%${search}%,` +
+        `brand.ilike.%${search}%,` +
+        `category.ilike.%${search}%,` +
+        `description.ilike.%${search}%`
+    );
   }
 
   const { data: components, count } = await query

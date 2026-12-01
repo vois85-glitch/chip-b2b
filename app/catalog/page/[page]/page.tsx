@@ -5,13 +5,31 @@
 
 import { Metadata } from 'next';
 import Link from 'next/link';
+import { notFound } from 'next/navigation';
 import { supabaseAdmin } from '@/lib/supabase-admin';
 import { classifyComponents } from '@/lib/classify-component';
 import { robotsForSearchParams, SearchParamsRecord } from '@/lib/seo/filter-params';
 
 const BASE_URL = 'https://www.chip-net.ru';
 const PAGE_SIZE = 100;
-const MAX_PAGES = 200; // safety cap
+// FIX 2026-12-01: было 200 → при 52 923 товарах (530 страниц по 100) товары
+// 20 001–52 923 (62% каталога!) были недостижимы через SEO-пагинацию,
+// а /catalog/page/201+ рендерились по требованию >100 с (см. фикс ниже).
+// 600 — страховочный потолок выше реальных 530 страниц.
+const MAX_PAGES = 600; // safety cap above real total/PAGE_SIZE
+
+/** Реальное число страниц (по данным БД), ограниченное MAX_PAGES. */
+async function countCatalogPages(): Promise<number> {
+  try {
+    const { count } = await supabaseAdmin
+      .from('components')
+      .select('*', { count: 'exact', head: true });
+    return Math.max(1, Math.min(Math.ceil((count || 0) / PAGE_SIZE), MAX_PAGES));
+  } catch (e) {
+    console.error('[catalog/page] countCatalogPages error:', e);
+    return MAX_PAGES;
+  }
+}
 
 export const revalidate = 2592000; // ISR 30д: каталог обновляется вместе с data/catalog.db (npm run db:sync)
 // SEO (2026-11-23): убран force-static — он игнорировал query-параметры и не
@@ -25,15 +43,10 @@ type Props = {
 };
 
 export async function generateStaticParams() {
-  // VERCEL FIX (2026-11-27): try/catch — сборка без БД не падает (см. childSlug)
+  // FIX 2026-12-01: предрендер всех реальных страниц (530 при 52 923 товарах),
+  // а не только первых 200. try/catch — сборка без БД не падает (см. childSlug).
   try {
-    const { count } = await supabaseAdmin
-      .from('components')
-      .select('*', { count: 'exact', head: true });
-
-    const total = count || 0;
-    const pages = Math.min(Math.ceil(total / PAGE_SIZE), MAX_PAGES);
-
+    const pages = await countCatalogPages();
     return Array.from({ length: pages }, (_, i) => ({
       page: String(i + 1),
     }));
@@ -47,6 +60,9 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   const { page } = await params;
   const sp = await searchParams;
   const pageNum = parseInt(page, 10);
+  // FIX 2026-12-01: prev/next — по реальному числу страниц (было MAX_PAGES:
+  // страница 530 давала next → /catalog/page/531, которого не существует).
+  const totalPages = await countCatalogPages();
   const title = `Каталог компонентов — страница ${pageNum}`;
   const description = `Страница ${pageNum} каталога электронных компонентов ChipNet. Компоненты сгруппированы по категориям: микросхемы, транзисторы, ПЛИС, разъёмы от 70+ производителей.`;
   // ФИКС 2026-10-19: для page=1 canonical = /catalog (избегаем дубликата)
@@ -58,7 +74,7 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   if (pageNum > 1) {
     alternates.prev = `${BASE_URL}/catalog/page/${pageNum - 1}`;
   }
-  if (pageNum < MAX_PAGES) {
+  if (pageNum < totalPages) {
     alternates.next = `${BASE_URL}/catalog/page/${pageNum + 1}`;
   }
   return {
@@ -99,24 +115,25 @@ export default async function CatalogPagedPage({ params }: Props) {
   const total = countResp.count || 0;
   const totalPages = Math.min(Math.max(1, Math.ceil(total / PAGE_SIZE)), MAX_PAGES);
 
-  // Сгруппировать компоненты по категориям
+  // FIX 2026-12-01: страница за пределами реального диапазона (страница 531+ при
+  // 530 реальных) → 404, а не молчаливый показ последней/пустой страницы.
+  if (pageNum > totalPages) notFound();
+
+  // Сгруппировать компоненты текущей страницы по category
   // Сохраняем порядок категорий по первому появлению (по id компонента)
   const groupedMap = new Map<string, typeof items>();
-  const categoryCounts: Record<string, number> = {};
 
-  // Сначала получим полные счётчики по каждой категории (для отображения "N позиций")
-  // Делаем отдельный запрос — быстрее чем перебирать все компоненты
-  const { data: allCats } = await supabaseAdmin
-    .from('components')
-    .select('category, name, sku');
-  if (allCats) {
-    const classifiedAllCats = classifyComponents(allCats as any[]);
-    for (const row of classifiedAllCats) {
-      if (row.category) {
-        categoryCounts[row.category] = (categoryCounts[row.category] || 0) + 1;
-      }
-    }
-  }
+  // FIX 2026-12-01: счётчики категорий — одним GROUP BY-запросом (RPC
+  // get_category_counts, как на /catalog). Раньше здесь выгружались ВСЕ
+  // 52 923 строки components на каждый рендер страницы: страницы 201+ не
+  // были предрендерены и рендерились по требованию >100 секунд (таймаут на
+  // продакшене — /catalog/page/201 и /catalog/page/530 не отвечали),
+  // а товары 20 001–52 923 были недостижимы через SEO-пагинацию.
+  const { data: catCountsData } = await supabaseAdmin.rpc('get_category_counts');
+  const categoryCounts: Record<string, number> =
+    catCountsData && typeof catCountsData === 'object'
+      ? (catCountsData as Record<string, number>)
+      : {};
 
   // Группируем компоненты текущей страницы по category
   for (const c of items) {

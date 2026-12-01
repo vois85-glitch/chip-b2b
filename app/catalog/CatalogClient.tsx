@@ -239,17 +239,25 @@ export default function CatalogClient({
       if (currentCategory && comp.category !== currentCategory) return false;
       if (currentBrand && comp.brand !== currentBrand) return false;
 
-      // Клиентский мгновенный поиск (пока URL ещё не обновился)
+      // Клиентский мгновенный поиск (пока URL ещё не обновился).
+      // FIX 2026-12-01: добавлены category и description — серверный поиск
+      // (app/catalog/page.tsx) тоже ищет по 5 полям; name = sku (парт-номер),
+      // «FPGA»/«стабилизаторы» встречаются только в category/description.
+      const matchesSearch = (comp: Component, term: string): boolean => {
+        const t = term.toLowerCase();
+        return !!(
+          comp.sku?.toLowerCase().includes(t) ||
+          comp.name?.toLowerCase().includes(t) ||
+          comp.brand?.toLowerCase().includes(t) ||
+          comp.category?.toLowerCase().includes(t) ||
+          comp.description?.toLowerCase().includes(t)
+        );
+      };
+
       if (searchInput && searchInput !== currentSearch) {
-        const term = searchInput.toLowerCase();
-        if (!comp.sku?.toLowerCase().includes(term) &&
-            !comp.name?.toLowerCase().includes(term) &&
-            !comp.brand?.toLowerCase().includes(term)) return false;
+        if (!matchesSearch(comp, searchInput)) return false;
       } else if (currentSearch) {
-        const term = currentSearch.toLowerCase();
-        if (!comp.sku?.toLowerCase().includes(term) &&
-            !comp.name?.toLowerCase().includes(term) &&
-            !comp.brand?.toLowerCase().includes(term)) return false;
+        if (!matchesSearch(comp, currentSearch)) return false;
       }
 
       // Монтаж: мультивыбор

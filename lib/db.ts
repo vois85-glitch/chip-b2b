@@ -113,6 +113,15 @@ export function getSqlite(): SqliteDatabase {
   _db.pragma('cache_size = -16000'); // 16 МБ page cache
   _db.pragma('mmap_size = 268435456'); // 256 МБ memory-mapped I/O
   _db.pragma('query_only = true');
+  // FIX 2026-12-01: LOWER_CI — пользовательская SQL-функция, полный Unicode-lowercase.
+  // Встроенные LOWER()/LIKE в SQLite нечувствительны к регистру ТОЛЬКО для ASCII:
+  // после миграции с PostgreSQL (где ILIKE умел кириллицу) поиск «стабилизаторы»
+  // перестал матчить «Стабилизаторы». Регистрация функции не трогает файл БД —
+  // работает на readonly-соединении.
+  _db.function('LOWER_CI', { deterministic: true }, (s: unknown) => {
+    if (typeof s === 'string') return s.toLowerCase();
+    return (s ?? null) as any;
+  });
   return _db;
 }
 
@@ -147,8 +156,11 @@ function getStatement(sql: string): Statement {
 //
 // Все запросы сайта генерирует lib/supabase.ts (один источник), поэтому покрываем:
 //   $1..$N            → ?            (позиционные плейсхолдеры)
-//   ILIKE / NOT ILIKE → LIKE / NOT LIKE (в SQLite LIKE нечувствителен к регистру
-//                                      для ASCII — как ILIKE в PostgreSQL)
+//   ILIKE / NOT ILIKE → LIKE / NOT LIKE. Значение-зависимо (FIX 2026-12-01):
+//     • паттерн только из ASCII → обычный LIKE (SQLite LIKE нечувствителен
+//       к ASCII-регистру — семантика ILIKE PostgreSQL сохраняется)
+//     • паттерн с не-ASCII (кириллица) → LOWER_CI(колонка) LIKE LOWER_CI($N)
+//       — полноценная регистронезависимость для Unicode (см. getSqlite)
 //   ::int / ::text / ::jsonb / ::uuid / ::numeric и т.п. → убрать (CAST-суффиксы)
 //   COUNT(*)::int     → COUNT(*)     (частный случай снятия ::int)
 //   NOW()             → datetime('now')
@@ -160,11 +172,24 @@ const CAST_TYPE_RE =
   'text|varchar|character varying|char|character|uuid|json|jsonb|boolean|bool|' +
   'numeric|decimal|date|time|timestamp|timestamptz|timestamp with(out)? time zone)';
 
-export function translateSql(sql: string): string {
+export function translateSql(sql: string, params?: readonly any[]): string {
   let out = sql;
+  // ILIKE — с учётом значения паттерна (см. комментарий к блоку выше).
+  // Заменяем ДО конверсии $N → ?, пока номера плейсхолдеров видны.
+  out = out.replace(/([\w"]+)\s+(NOT\s+)?ILIKE\s+\$(\d+)/g, (_m, field, notOp, num) => {
+    const v = params ? params[Number(num) - 1] : undefined;
+    const asciiOnly = typeof v === 'string' && v.length > 0 && !/[^\x00-\x7F]/.test(v);
+    const notSql = notOp ? 'NOT ' : '';
+    if (asciiOnly) {
+      // SQLite LIKE уже нечувствителен к ASCII-регистру — перевод 1:1, быстро.
+      return `${field} ${notSql}LIKE $${num}`;
+    }
+    return `LOWER_CI(${field}) ${notSql}LIKE LOWER_CI($${num})`;
+  });
+  // Страховка: ILIKE без $N-плейсхолдера (в проекте не встречается) → просто LIKE.
+  out = out.replace(/\bILIKE\b/g, 'LIKE');
   out = out.replace(/\$(\d+)/g, '?'); // $1 → ?
   out = out.replace(new RegExp(CAST_TYPE_RE, 'gi'), ''); // ::type → ''
-  out = out.replace(/\bILIKE\b/g, 'LIKE');
   out = out.replace(/\bNOW\(\)/gi, "datetime('now')");
   return out;
 }
@@ -233,7 +258,8 @@ export async function query<T extends QueryResultRow = QueryResultRow>(
   params?: readonly any[]
 ): Promise<QueryResult<T>> {
   const sqlite = getSqlite();
-  const sql = translateSql(text);
+  // params передаются в translateSql: перевод ILIKE зависит от значения паттерна
+  const sql = translateSql(text, params);
   const bound = (params ?? []).map(convertParam);
   const stmt = getStatement(sql);
   const rawRows = stmt.all(...bound) as any[];

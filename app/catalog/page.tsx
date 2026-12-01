@@ -136,8 +136,19 @@ export default async function CatalogPage({ searchParams }: PageProps) {
   }
 
   if (currentSearch) {
-    // Fix 2026-10-28: добавлен brand.ilike — поиск по бренду работал только в старой версии
-    query = query.or(`sku.ilike.%${currentSearch}%,name.ilike.%${currentSearch}%,brand.ilike.%${currentSearch}%`);
+    // FIX 2026-12-01: добавлены category и description в поиск. Раньше искали
+    // только по sku/name/brand — но name = sku (чистый парт-номер), и «FPGA»
+    // встречается только в category («ПЛИС (FPGA)») и description
+    // («ПЛИС (FPGA) XC7A35T…») → /catalog?search=FPGA возвращал 0 при
+    // 2174 товарах. Кириллица («стабилизаторы») матчится без учёта регистра
+    // через LOWER_CI в lib/db.ts (translateSql).
+    query = query.or(
+      `sku.ilike.%${currentSearch}%,` +
+        `name.ilike.%${currentSearch}%,` +
+        `brand.ilike.%${currentSearch}%,` +
+        `category.ilike.%${currentSearch}%,` +
+        `description.ilike.%${currentSearch}%`
+    );
   }
 
   // Серверная сортировка (nullsLast — чтобы позиции без цены/остатка не всплывали)
